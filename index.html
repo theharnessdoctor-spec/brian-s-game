@@ -1,0 +1,1615 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Brian's Game</title>
+    <style>
+      :root {
+        --bg: #edf0e8;
+        --panel: #ffffff;
+        --panel-2: #f6f7f1;
+        --ink: #212820;
+        --muted: #5d685d;
+        --line: #d5dacb;
+        --accent: #17693f;
+        --accent-dark: #0f5130;
+        --accent-ink: #ffffff;
+        --gold: #b97e0e;
+        --gold-strong: #96650a;
+        --gold-bg: #fdf2d3;
+        --red: #c22f2f;
+        --card: #fffef9;
+        --card-ink: #22252a;
+        --card-line: #c9c9bd;
+        --shadow: 0 1px 3px rgba(24, 34, 24, .14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f130f;
+          --panel: #1b211b;
+          --panel-2: #232a23;
+          --ink: #e9ede4;
+          --muted: #9aa79b;
+          --line: #303a30;
+          --accent: #2f9e63;
+          --accent-dark: #1d6b40;
+          --gold: #e3ac2c;
+          --gold-strong: #e3ac2c;
+          --gold-bg: #3a2f10;
+          --card: #f6f1e1;
+          --card-ink: #22252a;
+          --card-line: #b9b49e;
+          --shadow: 0 1px 3px rgba(0, 0, 0, .5);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 16px;
+        line-height: 1.4;
+      }
+      main { max-width: 560px; margin: 0 auto; padding: 14px 12px 40px; }
+      h1, h2 { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; margin: 0; }
+      button { font: inherit; cursor: pointer; }
+      button:disabled { cursor: default; }
+
+      /* ---------- Tabs ---------- */
+      .tabs {
+        display: flex; gap: 8px; margin-bottom: 14px;
+      }
+      .tab-btn {
+        flex: 1 1 0; min-height: 48px;
+        border: 1.5px solid var(--line); border-radius: 12px;
+        background: var(--panel); color: var(--ink);
+        font-size: 17px; font-weight: 700;
+        box-shadow: var(--shadow);
+      }
+      .tab-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+      /* ---------- Setup ---------- */
+      .setup-card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px 16px 20px;
+        box-shadow: var(--shadow);
+      }
+      .setup-card h1 { font-size: 24px; margin-bottom: 4px; }
+      .saved-note { color: var(--muted); font-size: 13.5px; margin: 2px 0 0; }
+      .field-label {
+        font-size: 13px; font-weight: 700; letter-spacing: .04em;
+        text-transform: uppercase; color: var(--muted);
+        margin: 18px 0 8px;
+      }
+      .field-label:first-of-type { margin-top: 14px; }
+      .count-row { display: flex; flex-wrap: wrap; gap: 8px; }
+      .count-btn {
+        flex: 1 1 0; min-width: 40px; min-height: 44px;
+        border: 1.5px solid var(--line); border-radius: 10px;
+        background: var(--panel-2); color: var(--ink);
+        font-size: 17px; font-weight: 700;
+      }
+      .count-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .name-list { display: flex; flex-direction: column; gap: 8px; }
+      .name-input {
+        width: 100%; min-height: 44px; padding: 8px 12px;
+        border: 1.5px solid var(--line); border-radius: 10px;
+        background: var(--panel-2); color: var(--ink);
+        font-size: 16px;
+      }
+      .name-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+      .deal-info { color: var(--muted); font-size: 14px; margin: 14px 0 10px; min-height: 20px; }
+      .deal-btn {
+        width: 100%; min-height: 54px; border: none; border-radius: 12px;
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 19px; font-weight: 800; letter-spacing: .01em;
+      }
+      .deal-btn:active { background: var(--accent-dark); }
+
+      /* ---------- Winner banner ---------- */
+      .winner-banner {
+        background: var(--gold-bg);
+        border: 2px solid var(--gold);
+        border-radius: 14px;
+        padding: 16px;
+        text-align: center;
+        margin-bottom: 12px;
+      }
+      .winner-banner .win-text { font-family: Georgia, serif; font-size: 27px; font-weight: 700; color: var(--gold-strong); }
+      .winner-banner .win-sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+      .winner-banner .win-note { font-size: 14.5px; font-weight: 600; margin-top: 8px; }
+      .banner-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+      .winner-banner button {
+        min-height: 46px; padding: 8px 18px;
+        border: none; border-radius: 10px;
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 16px; font-weight: 700;
+      }
+      .winner-banner button.secondary {
+        background: var(--panel); color: var(--ink);
+        border: 1.5px solid var(--gold);
+      }
+
+      /* ---------- Flip panel ---------- */
+      .flip-panel {
+        position: sticky; top: 0; z-index: 20;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 0 0 14px 14px;
+        box-shadow: var(--shadow);
+        padding: 10px 12px 12px;
+        margin: 0 -2px 14px;
+      }
+      .flip-panel.passing { border: 2px solid var(--gold); }
+      .panel-head {
+        display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+        font-size: 13.5px; color: var(--muted); margin-bottom: 10px;
+      }
+      .panel-head .match-line { font-size: 15px; font-weight: 700; color: var(--ink); }
+      .panel-head .deck-count { font-weight: 600; }
+      .game-code {
+        display: inline-block; margin-top: 3px;
+        font-size: 21px; font-weight: 800; letter-spacing: .06em; color: var(--ink);
+      }
+      .game-code .gc-num { color: var(--accent); }
+      .winner-banner .game-code { font-size: 23px; }
+      .new-game-btn {
+        min-height: 36px; padding: 5px 12px;
+        border: 1.5px solid var(--line); border-radius: 9px;
+        background: var(--panel-2); color: var(--ink);
+        font-size: 14px; font-weight: 600; white-space: nowrap;
+      }
+      .flip-row { display: flex; gap: 14px; align-items: stretch; }
+      .big-card {
+        flex: 0 0 auto; width: 84px; height: 118px;
+        border-radius: 10px; position: relative;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        box-shadow: var(--shadow);
+        user-select: none;
+      }
+      .big-card.face {
+        background: var(--card); color: var(--card-ink);
+        border: 1.5px solid var(--card-line);
+      }
+      .big-card.face .bc-rank { font-size: 37px; font-weight: 800; line-height: 1; font-family: Georgia, serif; }
+      .big-card.face .bc-suit { font-size: 34px; line-height: 1.1; }
+      .big-card.face.red { color: var(--red); }
+      .big-card .corner {
+        position: absolute; font-size: 13px; font-weight: 700; line-height: 1.05; text-align: center;
+        font-family: Georgia, serif;
+      }
+      .big-card .corner.tl { top: 6px; left: 7px; }
+      .big-card .corner.br { bottom: 6px; right: 7px; transform: rotate(180deg); }
+      .big-card.back {
+        background: var(--accent-dark);
+        border: 1.5px solid var(--accent-dark);
+        color: rgba(255,255,255,.85);
+      }
+      .big-card.back .back-inner {
+        border: 1.5px solid rgba(255,255,255,.45); border-radius: 6px;
+        width: 62px; height: 94px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 26px;
+      }
+      .flip-side { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+      .flip-btn {
+        min-height: 56px; border: none; border-radius: 12px;
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 20px; font-weight: 800; width: 100%;
+      }
+      .flip-btn:active { background: var(--accent-dark); }
+      .flip-btn:disabled { background: var(--line); color: var(--muted); }
+      .pass-btn {
+        min-height: 52px; border: none; border-radius: 12px;
+        background: var(--gold); color: #fff;
+        font-size: 18px; font-weight: 800; width: 100%;
+      }
+      @media (prefers-color-scheme: dark) { .pass-btn { color: #1d1602; } }
+      .pass-btn:active { background: var(--gold-strong); }
+      .pass-btn:disabled { background: var(--line); color: var(--muted); }
+      .status { font-size: 15.5px; font-weight: 600; min-height: 22px; }
+      .status.urgent { color: var(--gold-strong); }
+
+      /* ---------- Sections & chips ---------- */
+      .section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px;
+        margin-bottom: 12px;
+        box-shadow: var(--shadow);
+      }
+      .section-head {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+        margin-bottom: 10px; flex-wrap: wrap;
+      }
+      .section-head h2 { font-size: 18px; }
+      .section-head .count { color: var(--muted); font-size: 13.5px; white-space: nowrap; }
+      .pill {
+        display: inline-block; font-size: 12px; font-weight: 700;
+        border: 1.5px solid var(--gold); color: var(--gold-strong);
+        background: var(--gold-bg); border-radius: 999px; padding: 2px 9px;
+        vertical-align: middle; margin-left: 7px; white-space: nowrap;
+      }
+      .pill.done { border-color: var(--accent); color: var(--accent); background: var(--panel-2); }
+      .pill.dealer { border-color: var(--accent); color: var(--accent-ink); background: var(--accent); }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chip {
+        flex: 0 0 auto; width: 43px; min-height: 56px; position: relative;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: var(--card); color: var(--card-ink);
+        border: 1.5px solid var(--card-line); border-radius: 7px;
+        padding: 3px 0; line-height: 1.05;
+        box-shadow: 0 1px 2px rgba(20, 28, 20, .12);
+      }
+      .chip .c-rank { font-size: 16px; font-weight: 800; font-family: Georgia, serif; }
+      .chip .c-suit { font-size: 16px; }
+      .chip.red { color: var(--red); }
+      button.chip { cursor: pointer; }
+      button.chip:disabled { cursor: default; opacity: 1; }
+      .chip.match {
+        border-color: var(--gold);
+        box-shadow: 0 0 0 3px var(--gold), 0 2px 8px rgba(0,0,0,.25);
+        transform: translateY(-3px);
+      }
+      .chip.picked {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent), 0 2px 8px rgba(0,0,0,.25);
+        transform: translateY(-3px);
+      }
+      .chip .c-check {
+        position: absolute; top: -7px; right: -7px;
+        width: 19px; height: 19px; border-radius: 50%;
+        background: var(--accent); color: #fff;
+        font-size: 12px; font-weight: 800; line-height: 19px; text-align: center;
+      }
+      .empty-note { color: var(--muted); font-size: 14px; padding: 4px 0 2px; }
+
+      /* ---------- Discard pile (face-down stack) ---------- */
+      .pile-wrap { display: flex; align-items: center; gap: 14px; }
+      .pile-stack {
+        flex: 0 0 auto; width: 64px; height: 90px; border-radius: 8px;
+        background: var(--accent-dark); border: 1.5px solid var(--accent-dark);
+        color: rgba(255,255,255,.85);
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 3px 3px 0 var(--line), var(--shadow);
+        padding: 0;
+      }
+      .pile-stack .back-inner {
+        border: 1.5px solid rgba(255,255,255,.45); border-radius: 5px;
+        width: 46px; height: 70px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 20px;
+      }
+      .pile-note { color: var(--muted); font-size: 14.5px; }
+
+      /* ---------- Tally ---------- */
+      .tally-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+      .tally-table th, .tally-table td { padding: 7px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+      .tally-table th { font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+      .tally-table td.num, .tally-table th.num { text-align: right; }
+      .tally-table tr:last-child td { border-bottom: none; }
+      .net-pos { color: var(--accent); font-weight: 700; }
+      .net-neg { color: var(--red); font-weight: 700; }
+      .roster-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+      .roster-row:last-child { border-bottom: none; }
+      .roster-row .r-name { flex: 1 1 auto; font-weight: 600; min-width: 0; }
+      .roster-row .r-meta { color: var(--muted); font-size: 13.5px; white-space: nowrap; }
+      .small-btn {
+        min-height: 38px; padding: 5px 12px;
+        border: 1.5px solid var(--line); border-radius: 9px;
+        background: var(--panel-2); color: var(--ink);
+        font-size: 14px; font-weight: 600; white-space: nowrap;
+      }
+      .small-btn.danger { color: var(--red); border-color: var(--red); }
+      .add-row { display: flex; gap: 8px; margin-top: 10px; }
+      .add-row .name-input { flex: 1 1 auto; }
+      .add-row .small-btn { min-height: 44px; }
+      .winner-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+      .winner-btn {
+        min-height: 44px; padding: 8px 14px;
+        border: 1.5px solid var(--line); border-radius: 10px;
+        background: var(--panel-2); color: var(--ink);
+        font-size: 15.5px; font-weight: 700;
+      }
+      .winner-btn.active { background: var(--gold); border-color: var(--gold); color: #fff; }
+      @media (prefers-color-scheme: dark) { .winner-btn.active { color: #1d1602; } }
+      .cards-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+      .cards-row:last-child { border-bottom: none; }
+      .cards-row .cr-name { flex: 1 1 auto; font-weight: 600; min-width: 0; }
+      .cards-row .cr-name .sat { color: var(--muted); font-weight: 400; font-size: 13px; }
+      .cards-input {
+        flex: 0 0 76px; width: 76px; min-height: 42px; padding: 6px 8px;
+        border: 1.5px solid var(--line); border-radius: 9px;
+        background: var(--panel-2); color: var(--ink);
+        font-size: 16px; text-align: center;
+      }
+      .cards-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+      .record-btn {
+        width: 100%; min-height: 50px; border: none; border-radius: 11px; margin-top: 12px;
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 17px; font-weight: 800;
+      }
+      .record-btn:active { background: var(--accent-dark); }
+      .record-btn:disabled { background: var(--line); color: var(--muted); }
+      .tally-msg { font-size: 14.5px; font-weight: 600; min-height: 20px; margin-top: 8px; }
+      .tally-msg.err { color: var(--red); }
+      .settle-line { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15.5px; }
+      .settle-line:last-child { border-bottom: none; }
+      .copy-btn {
+        width: 100%; min-height: 48px; border-radius: 11px; margin-top: 4px;
+        border: 1.5px solid var(--accent); background: var(--panel); color: var(--accent);
+        font-size: 16px; font-weight: 700;
+      }
+      .history-item { padding: 10px 0; border-bottom: 1px solid var(--line); }
+      .history-item:last-child { border-bottom: none; }
+      .history-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .history-head .h-title { font-weight: 700; font-size: 15.5px; }
+      .history-detail { color: var(--muted); font-size: 14px; margin-top: 2px; }
+      .match-summary { background: var(--gold-bg); border: 1.5px solid var(--gold); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+      .match-summary h2 { font-size: 18px; margin-bottom: 6px; }
+      .match-summary .ms-line { font-size: 15px; padding: 2px 0; }
+      .match-summary .ms-win { font-weight: 700; color: var(--gold-strong); margin-top: 6px; font-size: 15.5px; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav class="tabs" aria-label="Screens">
+        <button type="button" class="tab-btn" id="tabGameBtn">Game</button>
+        <button type="button" class="tab-btn" id="tabTallyBtn">Tally</button>
+      </nav>
+
+      <!-- Setup screen -->
+      <div id="setupScreen">
+        <section class="setup-card">
+          <h1>Set up a game</h1>
+          <p class="saved-note">Your game and tally are saved on this phone automatically — closing the page won't lose them.</p>
+          <div class="field-label">Number of players</div>
+          <div class="count-row" id="countRow"></div>
+          <div class="field-label">Player names</div>
+          <div class="name-list" id="nameList"></div>
+          <p class="deal-info" id="dealInfo"></p>
+          <button class="deal-btn" id="dealBtn" type="button">Deal the cards</button>
+        </section>
+      </div>
+
+      <!-- Game screen -->
+      <div id="gameScreen" hidden></div>
+
+      <!-- Tally screen -->
+      <div id="tallyScreen" hidden></div>
+    </main>
+
+    <script>
+    (function () {
+      "use strict";
+
+      var SUITS = ["♠", "♥", "♦", "♣"];
+      var RED = { "♥": true, "♦": true };
+
+      /* One serializable state object: game + match + tally. */
+      var state = {
+        tab: "game",        // "game" | "tally"
+        screen: "setup",    // within the Game tab: "setup" | "game"
+        setup: {
+          count: 2,
+          names: ["Player 1", "Player 2", "Player 3", "Player 4", "Player 5", "Player 6", "Player 7", "Player 8"]
+        },
+        game: {
+          players: [],      // {name, hand:[card]}
+          discardPile: [],  // [card] out of the game — deal leftovers + discards
+          deck: [],         // full 52 flip deck
+          flipped: null,    // card currently showing
+          pendingMatch: -1, // index of player holding the flipped number card
+          passing: false,   // a Jack/Queen/King is showing — everyone is picking cards to pass
+          passCount: 0,     // cards each player must pass (1/2/3)
+          passPicks: [],    // per player: [key] of cards marked to pass
+          winner: -1,       // index of the winner once the game is over (-1 = still playing)
+          recorded: false,  // this finished game has been written to the tally
+          code: null,       // 5-digit game code for this deal — players type it into their program to get the identical hands and flip order
+          hint: ""
+        },
+        match: {
+          number: 1,        // which match we are in (tally games carry it)
+          gameInMatch: 1,   // 1..N — N = number of players, everyone deals once
+          dealerIndex: 0,   // index into game.players — moves left after each game
+          started: false    // a match is under way (a game has been dealt)
+        },
+        tally: {
+          roster: [],       // [{id, name}]
+          games: [],        // [{id, match, dealer, winnerId, entries:{rosterId: cardsLeft}, auto}]
+          completedMatches: [], // [matchNumber] finished on the Game screen
+          nextId: 1,
+          draftWinner: null,   // roster id tapped as winner for a hand-recorded game
+          draftCards: {},      // rosterId -> raw input string ("" = sat out)
+          newName: "",
+          msg: "",
+          msgErr: false,
+          copied: false
+        }
+      };
+
+      var G = state.game, M = state.match, T = state.tally, S = state.setup;
+
+      function key(c) { return c.rank + "|" + c.suit; }
+      function rankLabel(r) {
+        if (r === 1) return "A";
+        if (r === 11) return "J";
+        if (r === 12) return "Q";
+        if (r === 13) return "K";
+        return String(r);
+      }
+      function rankName(r) {
+        if (r === 11) return "Jack";
+        if (r === 12) return "Queen";
+        if (r === 13) return "King";
+        return rankLabel(r);
+      }
+      function buildSmallDeck() {
+        var d = [];
+        for (var s = 0; s < 4; s++) for (var r = 1; r <= 10; r++) d.push({ rank: r, suit: SUITS[s] });
+        return d;
+      }
+      function buildFullDeck() {
+        var d = [];
+        for (var s = 0; s < 4; s++) for (var r = 1; r <= 13; r++) d.push({ rank: r, suit: SUITS[s] });
+        return d;
+      }
+      function shuffle(a) {
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+      /* ---- Game code: seeded deal shared with the player program ----
+         These functions are IDENTICAL in both programs, word for word.
+         The same 5-digit code deals the same hands and flips the cards
+         in the same order on every phone. Do not change them here
+         without making the same change in the player program. */
+      function rngFromSeed(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+      function shuffled(deck,seed){var r=rngFromSeed(seed);var d=deck.slice();for(var i=d.length-1;i>0;i--){var j=Math.floor(r()*(i+1));var t=d[i];d[i]=d[j];d[j]=t;}return d;}
+      function smallDeck(){var d=[];for(var s=0;s<4;s++)for(var r=1;r<=10;r++)d.push({rank:r,suit:SUITS[s]});return d;}
+      function bigDeck(){var d=[];for(var s=0;s<4;s++)for(var r=1;r<=13;r++)d.push({rank:r,suit:SUITS[s]});return d;}
+      function dealHands(code,count){var d=shuffled(smallDeck(),code);var per=Math.floor(40/count);var hands=[];for(var p=0;p<count;p++)hands.push([]);for(var i=0;i<per*count;i++)hands[i%count].push(d[i]);return{hands:hands,leftovers:d.slice(per*count)};}
+      function flipDeckFor(code){return shuffled(bigDeck(),code+100000);}
+      function sortCards(h) {
+        h.sort(function (a, b) {
+          var d = SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit);
+          return d !== 0 ? d : a.rank - b.rank;
+        });
+      }
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (ch) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+        });
+      }
+      function findCard(list, k) {
+        for (var i = 0; i < list.length; i++) if (key(list[i]) === k) return i;
+        return -1;
+      }
+      function gameOver() { return G.winner >= 0; }
+      function fmtNet(n) { return (n > 0 ? "+" : "") + n; }
+
+      var setupScreen = document.getElementById("setupScreen");
+      var gameScreen = document.getElementById("gameScreen");
+      var tallyScreen = document.getElementById("tallyScreen");
+      var tabGameBtn = document.getElementById("tabGameBtn");
+      var tabTallyBtn = document.getElementById("tabTallyBtn");
+      var countRow = document.getElementById("countRow");
+      var nameList = document.getElementById("nameList");
+      var dealInfo = document.getElementById("dealInfo");
+      var dealBtn = document.getElementById("dealBtn");
+
+      /* ---------------- Tabs & screens ---------------- */
+
+      function showScreen() {
+        tabGameBtn.classList.toggle("active", state.tab === "game");
+        tabTallyBtn.classList.toggle("active", state.tab === "tally");
+        setupScreen.hidden = !(state.tab === "game" && state.screen === "setup");
+        gameScreen.hidden = !(state.tab === "game" && state.screen === "game");
+        tallyScreen.hidden = state.tab !== "tally";
+      }
+      function goTab(tab) {
+        state.tab = tab;
+        showScreen();
+        if (tab === "tally") renderTally();
+        window.scrollTo(0, 0);
+      }
+      tabGameBtn.addEventListener("click", function () { goTab("game"); });
+      tabTallyBtn.addEventListener("click", function () { goTab("tally"); });
+
+      /* ---------------- Setup ---------------- */
+
+      function renderSetup() {
+        var html = "";
+        for (var n = 2; n <= 8; n++) {
+          html += '<button type="button" class="count-btn' + (n === S.count ? " active" : "") +
+                  '" data-count="' + n + '">' + n + "</button>";
+        }
+        countRow.innerHTML = html;
+
+        var inputs = "";
+        for (var i = 0; i < S.count; i++) {
+          inputs += '<input class="name-input" type="text" data-idx="' + i + '" ' +
+                    'value="' + esc(S.names[i]) + '" placeholder="Player ' + (i + 1) + '" ' +
+                    'autocomplete="off" aria-label="Player ' + (i + 1) + ' name">';
+        }
+        nameList.innerHTML = inputs;
+
+        var per = Math.floor(40 / S.count);
+        var left = 40 - per * S.count;
+        var first = (S.names[0] || "").trim() || "Player 1";
+        dealInfo.textContent = per + " cards each" +
+          (left > 0 ? " · " + left + " left over go" + (left === 1 ? "es" : "") + " in the discard pile" : " · no leftovers") +
+          " · Match " + nextMatchNumber() + ": " + S.count + (S.count === 1 ? " game" : " games") +
+          " — everyone deals once, " + first + " deals first";
+      }
+
+      // The match number a fresh deal from setup would start: if the current
+      // match already has games on the tally, a new setup starts the next one.
+      function nextMatchNumber() {
+        if (!M.started) return M.number;
+        for (var i = 0; i < T.games.length; i++) if (T.games[i].match === M.number) return M.number + 1;
+        if (M.gameInMatch > 1) return M.number + 1;
+        return M.number;
+      }
+
+      countRow.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-count]");
+        if (!btn) return;
+        syncNamesFromInputs();
+        S.count = parseInt(btn.getAttribute("data-count"), 10);
+        renderSetup();
+      });
+
+      // Typing only updates state — the input itself is never rebuilt mid-keystroke.
+      nameList.addEventListener("input", function (e) {
+        var idx = e.target.getAttribute("data-idx");
+        if (idx !== null) S.names[parseInt(idx, 10)] = e.target.value;
+      });
+
+      function syncNamesFromInputs() {
+        var inputs = nameList.querySelectorAll(".name-input");
+        for (var i = 0; i < inputs.length; i++) {
+          S.names[parseInt(inputs[i].getAttribute("data-idx"), 10)] = inputs[i].value;
+        }
+      }
+
+      dealBtn.addEventListener("click", function () {
+        syncNamesFromInputs();
+        // Changing the setup starts a fresh match at Game 1, first player
+        // dealing. The tally roster and history are untouched.
+        M.number = nextMatchNumber();
+        M.gameInMatch = 1;
+        M.dealerIndex = 0;
+        M.started = true;
+        dealGame();
+      });
+
+      /* ---------------- Dealing ---------------- */
+
+      function dealGame() {
+        // Every game gets a fresh random 5-digit game code, and the deal
+        // comes from that code: a player who types the same code into the
+        // player program is dealt the identical hand this screen shows
+        // for their seat, and the flip deck runs in the identical order.
+        var code = Math.floor(10000 + Math.random() * 90000);
+        G.code = code;
+        var dealt = dealHands(code, S.count);
+        G.players = [];
+        for (var i = 0; i < S.count; i++) {
+          var hand = dealt.hands[i].slice();
+          sortCards(hand);
+          var nm = (S.names[i] || "").trim() || ("Player " + (i + 1));
+          S.names[i] = nm;
+          G.players.push({ name: nm, hand: hand });
+        }
+        G.discardPile = dealt.leftovers.slice(); // leftovers — out of the game
+        G.deck = flipDeckFor(code);
+        G.flipped = null;
+        G.pendingMatch = -1;
+        G.passing = false;
+        G.passCount = 0;
+        G.passPicks = [];
+        G.winner = -1;
+        G.recorded = false;
+        G.hint = "Tap Flip to turn over the first card.";
+        state.screen = "game";
+        showScreen();
+        renderGame();
+      }
+
+      function isLastGameOfMatch() {
+        return G.players.length > 0 && M.gameInMatch >= G.players.length;
+      }
+
+      function nextGame() {
+        if (!gameOver()) return;
+        M.dealerIndex = (M.dealerIndex + 1) % G.players.length; // deal moves left
+        M.gameInMatch += 1;
+        dealGame();
+        window.scrollTo(0, 0);
+      }
+
+      function newMatch() {
+        if (T.completedMatches.indexOf(M.number) < 0 && gameOver() && isLastGameOfMatch()) {
+          T.completedMatches.push(M.number);
+        }
+        M.number += 1;
+        M.gameInMatch = 1;
+        M.dealerIndex = 0;
+        M.started = true;
+        dealGame();
+        window.scrollTo(0, 0);
+      }
+
+      /* ---------------- Play ---------------- */
+
+      function flip() {
+        if (gameOver() || G.pendingMatch >= 0 || G.passing) return;
+        // The flip deck cannot run out before someone wins: every hand card's
+        // flip is still in the deck until it is played, so a hand always
+        // empties first. No reshuffling and no deck-out ending.
+        if (G.deck.length === 0) return;
+        var card = G.deck.pop();
+        G.flipped = card;
+
+        if (card.rank >= 11) {
+          // Jack / Queen / King — everyone passes to the left.
+          G.passing = true;
+          G.passCount = card.rank - 10;
+          G.passPicks = G.players.map(function () { return []; });
+          G.hint = "A " + rankName(card.rank) + "! Everyone passes " + G.passCount +
+            (G.passCount === 1 ? " card" : " cards") +
+            " to the left — tap cards in each hand to pick them.";
+          renderGame();
+          return;
+        }
+
+        var holder = -1;
+        for (var i = 0; i < G.players.length; i++) {
+          if (findCard(G.players[i].hand, key(card)) >= 0) { holder = i; break; }
+        }
+        if (holder >= 0) {
+          G.pendingMatch = holder;
+          G.hint = G.players[holder].name + " has it — tap the glowing card to discard it.";
+        } else {
+          G.hint = "No one has it — flip again.";
+        }
+        renderGame();
+      }
+
+      // Number flip: the holder taps the matching card and it is discarded.
+      function discardMatch(playerIdx, k) {
+        if (G.pendingMatch !== playerIdx || !G.flipped || key(G.flipped) !== k) return;
+        var p = G.players[playerIdx];
+        var at = findCard(p.hand, k);
+        if (at < 0) return;
+        var card = p.hand.splice(at, 1)[0];
+        G.discardPile.push(card);
+        G.pendingMatch = -1;
+        if (p.hand.length === 0) {
+          G.winner = playerIdx;
+          G.hint = "";
+          finishGame();
+          renderGame();
+          window.scrollTo(0, 0);
+          return;
+        }
+        G.hint = p.name + " discarded it. Flip again.";
+        renderGame();
+      }
+
+      // Passing: how many cards a player must pass — all of them, if they
+      // hold fewer than the pass count.
+      function passNeed(i) {
+        return Math.min(G.passCount, G.players[i].hand.length);
+      }
+      function allPicked() {
+        for (var i = 0; i < G.players.length; i++) {
+          if (G.passPicks[i].length !== passNeed(i)) return false;
+        }
+        return true;
+      }
+
+      // Tap a card during passing to mark / unmark it for the pass.
+      function togglePick(playerIdx, k) {
+        if (!G.passing || gameOver()) return;
+        var picks = G.passPicks[playerIdx];
+        var at = picks.indexOf(k);
+        if (at >= 0) {
+          picks.splice(at, 1);
+        } else {
+          if (picks.length >= passNeed(playerIdx)) return; // already picked enough
+          if (findCard(G.players[playerIdx].hand, k) < 0) return;
+          picks.push(k);
+        }
+        renderGame();
+      }
+
+      // Apply all passes at once: every marked card moves to the hand of
+      // the player on the left.
+      function applyPass() {
+        if (!G.passing || !allPicked()) return;
+        var n = G.players.length;
+        var given = [];
+        var i, j;
+        for (i = 0; i < n; i++) {
+          var p = G.players[i];
+          var cards = [];
+          for (j = 0; j < G.passPicks[i].length; j++) {
+            var at = findCard(p.hand, G.passPicks[i][j]);
+            if (at >= 0) cards.push(p.hand.splice(at, 1)[0]);
+          }
+          given.push(cards);
+        }
+        for (i = 0; i < n; i++) {
+          var target = G.players[(i + 1) % n]; // the player on the left
+          for (j = 0; j < given[i].length; j++) target.hand.push(given[i][j]);
+          sortCards(target.hand);
+        }
+        G.passing = false;
+        G.passCount = 0;
+        G.passPicks = [];
+
+        // A pass can never empty a hand: everyone receives cards from the
+        // right at the same moment they pass theirs to the left.
+        G.hint = "Cards passed. Flip again.";
+        renderGame();
+      }
+
+      // A game just ended: every game has exactly one winner, so write it
+      // to the tally (once) and close out the match if this was its last game.
+      function finishGame() {
+        if (!G.recorded) {
+          recordAutoGame();
+          G.recorded = true;
+        }
+        if (isLastGameOfMatch() && T.completedMatches.indexOf(M.number) < 0) {
+          T.completedMatches.push(M.number);
+        }
+      }
+
+      function backToSetup() {
+        state.screen = "setup";
+        G.players = [];
+        G.discardPile = [];
+        G.deck = [];
+        G.flipped = null;
+        G.pendingMatch = -1;
+        G.passing = false;
+        G.passCount = 0;
+        G.passPicks = [];
+        G.winner = -1;
+        G.recorded = false;
+        G.code = null;
+        showScreen();
+        renderSetup();
+        window.scrollTo(0, 0);
+      }
+
+      /* ---------------- Tally data ---------------- */
+
+      function rosterById(id) {
+        for (var i = 0; i < T.roster.length; i++) if (T.roster[i].id === id) return T.roster[i];
+        return null;
+      }
+      function rosterName(id) {
+        var p = rosterById(id);
+        return p ? p.name : "—";
+      }
+      // Match a game player to the roster by name (case-insensitive);
+      // add them to the roster if they are not there yet.
+      function ensureRoster(name) {
+        var want = name.toLowerCase();
+        for (var i = 0; i < T.roster.length; i++) {
+          if (T.roster[i].name.toLowerCase() === want) return T.roster[i];
+        }
+        var p = { id: T.nextId++, name: name };
+        T.roster.push(p);
+        return p;
+      }
+      function playerHasGames(id) {
+        for (var i = 0; i < T.games.length; i++) {
+          var g = T.games[i];
+          if (g.winnerId === id) return true;
+          if (Object.prototype.hasOwnProperty.call(g.entries, id)) return true;
+        }
+        return false;
+      }
+
+      // Auto-record a finished Game-screen game: winner + every other
+      // player's cards left in hand at that moment.
+      function recordAutoGame() {
+        var winnerIdx = G.winner;
+        var ids = G.players.map(function (p) { return ensureRoster(p.name).id; });
+        var entries = {};
+        for (var i = 0; i < G.players.length; i++) {
+          if (i !== winnerIdx) entries[ids[i]] = G.players[i].hand.length;
+        }
+        T.games.push({
+          id: T.nextId++,
+          match: M.number,
+          dealer: G.players[M.dealerIndex] ? G.players[M.dealerIndex].name : null,
+          winnerId: ids[winnerIdx],
+          entries: entries,
+          auto: true
+        });
+      }
+
+      // Standings over a set of games: {rosterId: {played, won, net}}.
+      // Each loser pays the winner 1 point per card left; nets sum to zero.
+      function computeStandings(games) {
+        var st = {};
+        T.roster.forEach(function (p) { st[p.id] = { played: 0, won: 0, net: 0 }; });
+        games.forEach(function (g) {
+          var total = 0;
+          Object.keys(g.entries).forEach(function (id) { total += g.entries[id]; });
+          if (!st[g.winnerId]) st[g.winnerId] = { played: 0, won: 0, net: 0 };
+          st[g.winnerId].played += 1;
+          st[g.winnerId].won += 1;
+          st[g.winnerId].net += total;
+          Object.keys(g.entries).forEach(function (id) {
+            if (!st[id]) st[id] = { played: 0, won: 0, net: 0 };
+            st[id].played += 1;
+            st[id].net -= g.entries[id];
+          });
+        });
+        return st;
+      }
+
+      // Fewest-payments settle-up from overall nets.
+      function settleUp(st) {
+        var debtors = [], creditors = [];
+        T.roster.forEach(function (p) {
+          var net = st[p.id] ? st[p.id].net : 0;
+          if (net < 0) debtors.push({ name: p.name, amt: -net });
+          else if (net > 0) creditors.push({ name: p.name, amt: net });
+        });
+        debtors.sort(function (a, b) { return b.amt - a.amt; });
+        creditors.sort(function (a, b) { return b.amt - a.amt; });
+        var pays = [];
+        var i = 0, j = 0;
+        while (i < debtors.length && j < creditors.length) {
+          var amt = Math.min(debtors[i].amt, creditors[j].amt);
+          if (amt > 0) pays.push({ from: debtors[i].name, to: creditors[j].name, amt: amt });
+          debtors[i].amt -= amt;
+          creditors[j].amt -= amt;
+          if (debtors[i].amt === 0) i++;
+          if (creditors[j].amt === 0) j++;
+        }
+        return pays;
+      }
+
+      function sortedRosterByNet(st) {
+        return T.roster.slice().sort(function (a, b) {
+          var d = (st[b.id] ? st[b.id].net : 0) - (st[a.id] ? st[a.id].net : 0);
+          return d !== 0 ? d : a.name.localeCompare(b.name);
+        });
+      }
+
+      /* ---------------- Game rendering ---------------- */
+
+      function chipHtml(card, attrs, extraClass, check) {
+        var cls = "chip" + (RED[card.suit] ? " red" : "") + (extraClass ? " " + extraClass : "");
+        return '<button type="button" class="' + cls + '" ' + attrs + ">" +
+               '<span class="c-rank">' + rankLabel(card.rank) + '</span>' +
+               '<span class="c-suit">' + card.suit + "</span>" +
+               (check ? '<span class="c-check">✓</span>' : "") + "</button>";
+      }
+
+      function bigCardHtml() {
+        if (!G.flipped) {
+          return '<div class="big-card back"><div class="back-inner">♠</div></div>';
+        }
+        var c = G.flipped;
+        var rl = rankLabel(c.rank);
+        return '<div class="big-card face' + (RED[c.suit] ? " red" : "") + '">' +
+               '<span class="corner tl">' + rl + "<br>" + c.suit + "</span>" +
+               '<span class="bc-rank">' + rl + "</span>" +
+               '<span class="bc-suit">' + c.suit + "</span>" +
+               '<span class="corner br">' + rl + "<br>" + c.suit + "</span></div>";
+      }
+
+      function renderGame() {
+        var html = "";
+        var over = gameOver();
+        var n = G.players.length;
+        var dealerName = n > 0 ? G.players[M.dealerIndex].name : "";
+
+        if (over) {
+          html += '<div class="winner-banner"><div class="win-text">🏆 ' +
+                  esc(G.players[G.winner].name) + ' wins!</div>' +
+                  '<div class="win-sub">First to empty their hand.</div>' +
+                  '<div class="game-code">Game code: <span class="gc-num">' + G.code + "</span></div>" +
+                  '<div class="win-note">Recorded on the tally — Match ' + M.number +
+                  ", Game " + M.gameInMatch + ".</div>";
+          html += '<div class="banner-btns">';
+          if (isLastGameOfMatch()) {
+            html += '<div class="win-note" style="margin-top:0">Match ' + M.number +
+                    " is over — everyone has dealt.</div>";
+            html += '<button type="button" data-act="newmatch">New match</button>';
+          } else {
+            var nextDealer = G.players[(M.dealerIndex + 1) % n].name;
+            html += '<button type="button" data-act="nextgame">Next game — ' + esc(nextDealer) + " deals</button>";
+          }
+          html += '<button type="button" class="secondary" data-act="gotally">See tally</button>' +
+                  '<button type="button" class="secondary" data-act="newgame">Change players</button>' +
+                  "</div></div>";
+        }
+
+        var flipDisabled = over || G.pendingMatch >= 0 || G.passing;
+        var urgent = G.pendingMatch >= 0 || G.passing;
+        html += '<section class="flip-panel' + (G.passing ? " passing" : "") + '">' +
+          '<div class="panel-head"><span><span class="match-line">Match ' + M.number +
+          " · Game " + M.gameInMatch + " of " + n + "</span><br>" +
+          '<span class="game-code">Game code: <span class="gc-num">' + G.code + "</span></span><br>" +
+          '<span class="deck-count">Dealer: ' + esc(dealerName) + "</span> · " +
+          '<span class="deck-count">Flip deck: ' + G.deck.length + " left</span></span>" +
+          '<button type="button" class="new-game-btn" data-act="newgame">New game</button></div>' +
+          '<div class="flip-row">' + bigCardHtml() +
+          '<div class="flip-side">' +
+          '<button type="button" class="flip-btn" data-act="flip"' + (flipDisabled ? " disabled" : "") + ">Flip a card</button>" +
+          '<div class="status' + (urgent ? " urgent" : "") + '" aria-live="polite">' + esc(G.hint) + "</div>" +
+          (G.passing
+            ? '<button type="button" class="pass-btn" data-act="pass"' + (allPicked() ? "" : " disabled") + ">Pass the cards</button>"
+            : "") +
+          "</div></div></section>";
+
+        // Discard pile — face-down stack with a count; nothing comes back out
+        html += '<section class="section">' +
+          '<div class="section-head"><h2>Discard pile</h2><span class="count">' +
+          G.discardPile.length + (G.discardPile.length === 1 ? " card" : " cards") + " · out of the game</span></div>";
+        if (G.discardPile.length === 0) {
+          html += '<div class="empty-note">Empty</div>';
+        } else {
+          html += '<div class="pile-wrap"><div class="pile-stack"><span class="back-inner">♠</span></div>' +
+                  '<div class="pile-note">Face-down — discarded cards are out of the game.</div></div>';
+        }
+        html += "</section>";
+
+        // Players
+        for (var i = 0; i < n; i++) {
+          var p = G.players[i];
+          html += '<section class="section"><div class="section-head"><h2>' + esc(p.name);
+          if (i === M.dealerIndex) html += '<span class="pill dealer">Dealer</span>';
+          if (G.passing) {
+            var picked = G.passPicks[i].length, need = passNeed(i);
+            html += '<span class="pill' + (picked === need ? " done" : "") + '">' +
+                    picked + " of " + need + " picked</span>";
+          }
+          html += '</h2><span class="count">' + p.hand.length +
+                  (p.hand.length === 1 ? " card" : " cards") + "</span></div>";
+          if (p.hand.length === 0) {
+            html += '<div class="empty-note">No cards left</div>';
+          } else {
+            html += '<div class="chips">';
+            for (var j = 0; j < p.hand.length; j++) {
+              var c = p.hand[j];
+              if (G.passing && !over) {
+                var isPicked = G.passPicks[i].indexOf(key(c)) >= 0;
+                html += chipHtml(c,
+                  'data-act="pick" data-player="' + i + '" data-key="' + key(c) + '"',
+                  isPicked ? "picked" : "", isPicked);
+              } else {
+                var isMatch = !over && G.pendingMatch === i && G.flipped && key(c) === key(G.flipped);
+                html += chipHtml(c,
+                  'data-act="play" data-player="' + i + '" data-key="' + key(c) + '"' + (isMatch ? "" : " disabled"),
+                  isMatch ? "match" : "", false);
+              }
+            }
+            html += "</div>";
+          }
+          html += "</section>";
+        }
+
+        gameScreen.innerHTML = html;
+      }
+
+      gameScreen.addEventListener("click", function (e) {
+        var el = e.target.closest("[data-act]");
+        if (!el || el.disabled) return;
+        var act = el.getAttribute("data-act");
+        if (act === "flip") flip();
+        else if (act === "play") discardMatch(parseInt(el.getAttribute("data-player"), 10), el.getAttribute("data-key"));
+        else if (act === "pick") togglePick(parseInt(el.getAttribute("data-player"), 10), el.getAttribute("data-key"));
+        else if (act === "pass") applyPass();
+        else if (act === "nextgame") nextGame();
+        else if (act === "newmatch") newMatch();
+        else if (act === "gotally") goTab("tally");
+        else if (act === "newgame") backToSetup();
+      });
+
+      /* ---------------- Tally rendering ---------------- */
+
+      function matchSummaryHtml(matchNo) {
+        var games = T.games.filter(function (g) { return g.match === matchNo; });
+        if (games.length === 0) return "";
+        var st = computeStandings(games);
+        var order = sortedRosterByNet(st).filter(function (p) {
+          return st[p.id] && st[p.id].played > 0;
+        });
+        if (order.length === 0) return "";
+        var best = st[order[0].id].net;
+        var winners = order.filter(function (p) { return st[p.id].net === best; })
+                           .map(function (p) { return esc(p.name); });
+        var done = T.completedMatches.indexOf(matchNo) >= 0;
+        var html = '<div class="match-summary"><h2>Match ' + matchNo +
+                   (done ? " — final" : " — so far") + "</h2>";
+        order.forEach(function (p) {
+          html += '<div class="ms-line">' + esc(p.name) + ": " + fmtNet(st[p.id].net) +
+                  " points (" + st[p.id].won + (st[p.id].won === 1 ? " win" : " wins") + ")</div>";
+        });
+        html += '<div class="ms-win">' + (winners.length === 1
+          ? "🏆 " + winners[0] + (done ? " wins the match" : " leads the match")
+          : "🏆 " + winners.join(" & ") + (done ? " tie the match" : " are tied for the lead")) + "</div></div>";
+        return html;
+      }
+
+      function renderTally() {
+        var html = "";
+        var st = computeStandings(T.games);
+
+        // Match summaries — most recent match first
+        var matchNos = [];
+        T.games.forEach(function (g) {
+          if (g.match !== null && matchNos.indexOf(g.match) < 0) matchNos.push(g.match);
+        });
+        matchNos.sort(function (a, b) { return b - a; });
+        matchNos.forEach(function (mn) { html += matchSummaryHtml(mn); });
+
+        // Players roster
+        html += '<section class="section"><div class="section-head"><h2>Players</h2>' +
+                '<span class="count">' + T.roster.length + " of 8</span></div>";
+        if (T.roster.length === 0) {
+          html += '<div class="empty-note">No players yet — add names below, or play a game and the players are added for you.</div>';
+        } else {
+          T.roster.forEach(function (p) {
+            var has = playerHasGames(p.id);
+            html += '<div class="roster-row"><span class="r-name">' + esc(p.name) + "</span>" +
+                    '<span class="r-meta">' + (st[p.id] ? st[p.id].played : 0) +
+                    ((st[p.id] && st[p.id].played === 1) ? " game" : " games") + "</span>" +
+                    (has ? "" : '<button type="button" class="small-btn danger" data-tact="delplayer" data-id="' + p.id + '">Remove</button>') +
+                    "</div>";
+          });
+        }
+        if (T.roster.length < 8) {
+          html += '<div class="add-row"><input class="name-input" type="text" id="tallyNewName" ' +
+                  'value="' + esc(T.newName) + '" placeholder="New player name" autocomplete="off" aria-label="New player name">' +
+                  '<button type="button" class="small-btn" data-tact="addplayer">Add</button></div>';
+        }
+        html += "</section>";
+
+        // Record a game by hand
+        html += '<section class="section"><div class="section-head"><h2>Record a game</h2></div>';
+        if (T.roster.length < 2) {
+          html += '<div class="empty-note">Add at least 2 players to record a game.</div>';
+        } else {
+          html += '<div class="field-label" style="margin-top:2px">Who won?</div><div class="winner-pick">';
+          T.roster.forEach(function (p) {
+            html += '<button type="button" class="winner-btn' + (T.draftWinner === p.id ? " active" : "") +
+                    '" data-tact="win" data-id="' + p.id + '">' + esc(p.name) + "</button>";
+          });
+          html += '</div><div class="field-label">Cards left for everyone else</div>';
+          T.roster.forEach(function (p) {
+            if (p.id === T.draftWinner) return;
+            var v = T.draftCards[p.id];
+            html += '<div class="cards-row"><span class="cr-name">' + esc(p.name) +
+                    ' <span class="sat">— leave blank if they sat out</span></span>' +
+                    '<input class="cards-input" type="number" inputmode="numeric" min="0" step="1" ' +
+                    'data-cards="' + p.id + '" value="' + esc(v === undefined ? "" : v) + '" aria-label="Cards left for ' + esc(p.name) + '"></div>';
+          });
+          if (T.draftWinner === null) {
+            html += '<div class="empty-note">Tap the winner first.</div>';
+          }
+          html += '<button type="button" class="record-btn" data-tact="record"' +
+                  (T.draftWinner === null ? " disabled" : "") + ">Record game</button>";
+        }
+        if (T.msg) {
+          html += '<div class="tally-msg' + (T.msgErr ? " err" : "") + '" aria-live="polite">' + esc(T.msg) + "</div>";
+        }
+        html += "</section>";
+
+        // Standings
+        html += '<section class="section"><div class="section-head"><h2>Standings</h2>' +
+                '<span class="count">' + T.games.length + (T.games.length === 1 ? " game" : " games") + "</span></div>";
+        if (T.roster.length === 0 || T.games.length === 0) {
+          html += '<div class="empty-note">No games recorded yet.</div>';
+        } else {
+          html += '<table class="tally-table"><thead><tr><th>Player</th>' +
+                  '<th class="num">Played</th><th class="num">Won</th><th class="num">Points</th></tr></thead><tbody>';
+          sortedRosterByNet(st).forEach(function (p) {
+            var s = st[p.id] || { played: 0, won: 0, net: 0 };
+            html += "<tr><td>" + esc(p.name) + '</td><td class="num">' + s.played +
+                    '</td><td class="num">' + s.won + '</td><td class="num">' +
+                    '<span class="' + (s.net > 0 ? "net-pos" : s.net < 0 ? "net-neg" : "") + '">' +
+                    fmtNet(s.net) + "</span></td></tr>";
+          });
+          html += "</tbody></table>";
+        }
+        html += "</section>";
+
+        // Settle up + copy
+        if (T.games.length > 0) {
+          var pays = settleUp(st);
+          html += '<section class="section"><div class="section-head"><h2>Settle up</h2></div>';
+          if (pays.length === 0) {
+            html += '<div class="empty-note">All square — nobody owes anything.</div>';
+          } else {
+            pays.forEach(function (pay) {
+              html += '<div class="settle-line">' + esc(pay.from) + " pays " + esc(pay.to) +
+                      " <strong>" + pay.amt + (pay.amt === 1 ? " point" : " points") + "</strong></div>";
+            });
+          }
+          html += '<button type="button" class="copy-btn" data-tact="copy">' +
+                  (T.copied ? "Copied ✓" : "Copy standings") + "</button></section>";
+        }
+
+        // History — newest first
+        html += '<section class="section"><div class="section-head"><h2>Game history</h2></div>';
+        if (T.games.length === 0) {
+          html += '<div class="empty-note">No games yet.</div>';
+        } else {
+          for (var i = T.games.length - 1; i >= 0; i--) {
+            var g = T.games[i];
+            var parts = [];
+            Object.keys(g.entries).forEach(function (id) {
+              parts.push(esc(rosterName(parseInt(id, 10))) + " — " + g.entries[id] +
+                         (g.entries[id] === 1 ? " card" : " cards"));
+            });
+            var total = 0;
+            Object.keys(g.entries).forEach(function (id) { total += g.entries[id]; });
+            html += '<div class="history-item"><div class="history-head"><span class="h-title">' +
+                    (g.match !== null ? "Match " + g.match + " · " : "") +
+                    "Won by " + esc(rosterName(g.winnerId)) + "</span>" +
+                    '<button type="button" class="small-btn danger" data-tact="delgame" data-id="' + g.id + '">Delete</button></div>' +
+                    '<div class="history-detail">' +
+                    (g.dealer ? "Dealt by " + esc(g.dealer) + " · " : "") +
+                    (parts.length ? parts.join(" · ") : "No other players") +
+                    " · " + total + (total === 1 ? " point" : " points") + " to the winner</div></div>";
+          }
+        }
+        html += "</section>";
+
+        tallyScreen.innerHTML = html;
+      }
+
+      function standingsText() {
+        var st = computeStandings(T.games);
+        var lines = ["Brian's Game — standings"];
+        sortedRosterByNet(st).forEach(function (p) {
+          var s = st[p.id] || { played: 0, won: 0, net: 0 };
+          lines.push(p.name + ": " + fmtNet(s.net) + " points (" + s.played +
+                     (s.played === 1 ? " game" : " games") + ", " + s.won +
+                     (s.won === 1 ? " win" : " wins") + ")");
+        });
+        var pays = settleUp(st);
+        if (pays.length > 0) {
+          lines.push("", "Settle up:");
+          pays.forEach(function (pay) {
+            lines.push(pay.from + " pays " + pay.to + " " + pay.amt + (pay.amt === 1 ? " point" : " points"));
+          });
+        }
+        return lines.join("\n");
+      }
+
+      function copyStandings() {
+        var text = standingsText();
+        function done() {
+          T.copied = true;
+          renderTally();
+          setTimeout(function () { T.copied = false; if (state.tab === "tally") renderTally(); }, 2500);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+        } else {
+          fallbackCopy(text);
+          done();
+        }
+      }
+      function fallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (e) { /* clipboard unavailable */ }
+        document.body.removeChild(ta);
+      }
+
+      /* ---------------- Tally actions ---------------- */
+
+      // Typing updates state only — inputs are never rebuilt mid-keystroke.
+      tallyScreen.addEventListener("input", function (e) {
+        var el = e.target;
+        if (el.id === "tallyNewName") { T.newName = el.value; return; }
+        var cid = el.getAttribute("data-cards");
+        if (cid !== null) {
+          T.draftCards[parseInt(cid, 10)] = el.value;
+          T.msg = "";
+        }
+      });
+
+      tallyScreen.addEventListener("click", function (e) {
+        var el = e.target.closest("[data-tact]");
+        if (!el || el.disabled) return;
+        var act = el.getAttribute("data-tact");
+        var id = el.getAttribute("data-id") !== null ? parseInt(el.getAttribute("data-id"), 10) : null;
+
+        if (act === "addplayer") {
+          var nameInput = document.getElementById("tallyNewName");
+          if (nameInput) T.newName = nameInput.value;
+          var nm = T.newName.trim();
+          T.msgErr = false;
+          if (!nm) { T.msg = "Type a name first."; T.msgErr = true; }
+          else if (T.roster.length >= 8) { T.msg = "The tally holds up to 8 players."; T.msgErr = true; }
+          else if (T.roster.some(function (p) { return p.name.toLowerCase() === nm.toLowerCase(); })) {
+            T.msg = nm + " is already on the tally."; T.msgErr = true;
+          } else {
+            T.roster.push({ id: T.nextId++, name: nm });
+            T.newName = "";
+            T.msg = nm + " added.";
+          }
+          renderTally();
+        }
+        else if (act === "delplayer") {
+          if (id !== null && !playerHasGames(id)) {
+            T.roster = T.roster.filter(function (p) { return p.id !== id; });
+            if (T.draftWinner === id) T.draftWinner = null;
+            delete T.draftCards[id];
+            T.msg = "";
+          }
+          renderTally();
+        }
+        else if (act === "win") {
+          T.draftWinner = (T.draftWinner === id) ? null : id;
+          T.msg = "";
+          renderTally();
+        }
+        else if (act === "record") {
+          recordHandGame();
+        }
+        else if (act === "delgame") {
+          T.games = T.games.filter(function (g) { return g.id !== id; });
+          T.msg = "Game deleted — standings updated.";
+          T.msgErr = false;
+          renderTally();
+        }
+        else if (act === "copy") {
+          copyStandings();
+        }
+      });
+
+      function recordHandGame() {
+        // Sync the visible inputs into the draft before validating.
+        var inputs = tallyScreen.querySelectorAll("[data-cards]");
+        for (var i = 0; i < inputs.length; i++) {
+          T.draftCards[parseInt(inputs[i].getAttribute("data-cards"), 10)] = inputs[i].value;
+        }
+        T.msgErr = true;
+        if (T.draftWinner === null || !rosterById(T.draftWinner)) {
+          T.msg = "Tap the winner first.";
+          renderTally();
+          return;
+        }
+        var entries = {};
+        var bad = false, entered = 0;
+        T.roster.forEach(function (p) {
+          if (p.id === T.draftWinner) return;
+          var raw = (T.draftCards[p.id] === undefined ? "" : String(T.draftCards[p.id])).trim();
+          if (raw === "") return; // sat out
+          var v = Number(raw);
+          if (!isFinite(v) || v < 0 || Math.floor(v) !== v) { bad = true; return; }
+          entries[p.id] = v;
+          entered++;
+        });
+        if (bad) {
+          T.msg = "Cards left must be whole numbers, 0 or more.";
+          renderTally();
+          return;
+        }
+        if (entered === 0) {
+          T.msg = "Enter cards left for at least one other player.";
+          renderTally();
+          return;
+        }
+        T.games.push({
+          id: T.nextId++,
+          match: null,   // hand-recorded (real-cards) game — no match or dealer
+          dealer: null,
+          winnerId: T.draftWinner,
+          entries: entries,
+          auto: false
+        });
+        T.draftWinner = null;
+        T.draftCards = {};
+        T.msg = "Game recorded.";
+        T.msgErr = false;
+        renderTally();
+      }
+
+      /* ---------------- Autosave ----------------
+         The complete state is saved to localStorage after every change
+         and restored on load. Validation is strict: a save must match the
+         current state shape exactly (older versions used the same key
+         with different shapes) or it is discarded for a clean fresh start. */
+
+      var SAVE_KEY = "briansGame.v1";
+
+      function saveGame() {
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
+      }
+
+      function isObj(x) { return x !== null && typeof x === "object" && !Array.isArray(x); }
+      function isInt(x) { return typeof x === "number" && isFinite(x) && Math.floor(x) === x; }
+      function exactKeys(o, keys) {
+        var ks = Object.keys(o);
+        if (ks.length !== keys.length) return false;
+        for (var i = 0; i < keys.length; i++) {
+          if (!Object.prototype.hasOwnProperty.call(o, keys[i])) return false;
+        }
+        return true;
+      }
+      function validCard(c, maxRank) {
+        return isObj(c) && exactKeys(c, ["rank", "suit"]) && isInt(c.rank) &&
+               c.rank >= 1 && c.rank <= maxRank && SUITS.indexOf(c.suit) >= 0;
+      }
+      function validCardList(list, maxRank) {
+        if (!Array.isArray(list)) return false;
+        for (var i = 0; i < list.length; i++) if (!validCard(list[i], maxRank)) return false;
+        return true;
+      }
+
+      function validateSave(v) {
+        if (!isObj(v) || !exactKeys(v, ["tab", "screen", "setup", "game", "match", "tally"])) return false;
+        if (v.tab !== "game" && v.tab !== "tally") return false;
+        if (v.screen !== "setup" && v.screen !== "game") return false;
+
+        // --- setup ---
+        var su = v.setup;
+        if (!isObj(su) || !exactKeys(su, ["count", "names"])) return false;
+        if (!isInt(su.count) || su.count < 2 || su.count > 8) return false;
+        if (!Array.isArray(su.names) || su.names.length !== 8) return false;
+        for (var ni = 0; ni < 8; ni++) if (typeof su.names[ni] !== "string") return false;
+
+        // --- match ---
+        var m = v.match;
+        if (!isObj(m) || !exactKeys(m, ["number", "gameInMatch", "dealerIndex", "started"])) return false;
+        if (!isInt(m.number) || m.number < 1) return false;
+        if (!isInt(m.gameInMatch) || m.gameInMatch < 1 || m.gameInMatch > 8) return false;
+        if (!isInt(m.dealerIndex) || m.dealerIndex < 0 || m.dealerIndex > 7) return false;
+        if (typeof m.started !== "boolean") return false;
+
+        // --- tally ---
+        var t = v.tally;
+        if (!isObj(t) || !exactKeys(t, ["roster", "games", "completedMatches", "nextId",
+                                        "draftWinner", "draftCards", "newName", "msg", "msgErr", "copied"])) return false;
+        if (!Array.isArray(t.roster) || t.roster.length > 8) return false;
+        var rosterIds = {}, rosterNames = {}, maxId = 0, i, j;
+        for (i = 0; i < t.roster.length; i++) {
+          var rp = t.roster[i];
+          if (!isObj(rp) || !exactKeys(rp, ["id", "name"])) return false;
+          if (!isInt(rp.id) || rp.id < 1 || rosterIds[rp.id]) return false;
+          if (typeof rp.name !== "string" || rp.name.length === 0) return false;
+          var low = rp.name.toLowerCase();
+          if (rosterNames[low]) return false;
+          rosterIds[rp.id] = true; rosterNames[low] = true;
+          if (rp.id > maxId) maxId = rp.id;
+        }
+        if (!Array.isArray(t.games)) return false;
+        var gameIds = {};
+        for (i = 0; i < t.games.length; i++) {
+          var tg = t.games[i];
+          if (!isObj(tg) || !exactKeys(tg, ["id", "match", "dealer", "winnerId", "entries", "auto"])) return false;
+          if (!isInt(tg.id) || tg.id < 1 || gameIds[tg.id]) return false;
+          gameIds[tg.id] = true;
+          if (tg.id > maxId) maxId = tg.id;
+          if (!(tg.match === null || (isInt(tg.match) && tg.match >= 1))) return false;
+          if (!(tg.dealer === null || typeof tg.dealer === "string")) return false;
+          if (!isInt(tg.winnerId) || !rosterIds[tg.winnerId]) return false;
+          if (typeof tg.auto !== "boolean") return false;
+          if (!isObj(tg.entries)) return false;
+          var eks = Object.keys(tg.entries);
+          for (j = 0; j < eks.length; j++) {
+            var eid = Number(eks[j]);
+            if (!isInt(eid) || !rosterIds[eid] || eid === tg.winnerId) return false;
+            if (!isInt(tg.entries[eks[j]]) || tg.entries[eks[j]] < 0) return false;
+          }
+        }
+        if (!Array.isArray(t.completedMatches)) return false;
+        var cmSeen = {};
+        for (i = 0; i < t.completedMatches.length; i++) {
+          if (!isInt(t.completedMatches[i]) || t.completedMatches[i] < 1 || cmSeen[t.completedMatches[i]]) return false;
+          cmSeen[t.completedMatches[i]] = true;
+        }
+        if (!isInt(t.nextId) || t.nextId < 1 || t.nextId <= maxId) return false;
+        if (!(t.draftWinner === null || (isInt(t.draftWinner) && rosterIds[t.draftWinner]))) return false;
+        if (!isObj(t.draftCards)) return false;
+        var dks = Object.keys(t.draftCards);
+        for (i = 0; i < dks.length; i++) {
+          var did = Number(dks[i]);
+          if (!isInt(did) || !rosterIds[did]) return false;
+          if (typeof t.draftCards[dks[i]] !== "string") return false;
+        }
+        if (typeof t.newName !== "string" || typeof t.msg !== "string") return false;
+        if (typeof t.msgErr !== "boolean" || typeof t.copied !== "boolean") return false;
+
+        // --- game ---
+        var g = v.game;
+        if (!isObj(g) || !exactKeys(g, ["players", "discardPile", "deck", "flipped", "pendingMatch",
+                                        "passing", "passCount", "passPicks", "winner", "recorded",
+                                        "code", "hint"])) return false;
+        if (typeof g.hint !== "string") return false;
+        if (typeof g.recorded !== "boolean" || typeof g.passing !== "boolean") return false;
+        if (!Array.isArray(g.players)) return false;
+        for (i = 0; i < g.players.length; i++) {
+          var pl = g.players[i];
+          if (!isObj(pl) || !exactKeys(pl, ["name", "hand"])) return false;
+          if (typeof pl.name !== "string" || pl.name.length === 0) return false;
+          if (!validCardList(pl.hand, 10)) return false;
+        }
+        if (!validCardList(g.discardPile, 10)) return false;
+        if (!validCardList(g.deck, 13)) return false;
+        if (!(g.flipped === null || validCard(g.flipped, 13))) return false;
+
+        if (g.players.length === 0) {
+          // No game dealt — the setup state (also reached by "New game").
+          if (v.screen !== "setup") return false;
+          if (g.discardPile.length !== 0 || g.deck.length !== 0 || g.flipped !== null) return false;
+          if (g.pendingMatch !== -1 || g.passing || g.passCount !== 0) return false;
+          if (!Array.isArray(g.passPicks) || g.passPicks.length !== 0) return false;
+          if (g.winner !== -1 || g.recorded || g.code !== null) return false;
+          return true;
+        }
+
+        // A game is in progress (or just finished) on the game screen.
+        if (v.screen !== "game") return false;
+        if (g.players.length !== su.count) return false;
+        if (!m.started) return false;
+        if (m.gameInMatch > g.players.length || m.dealerIndex >= g.players.length) return false;
+        if (!isInt(g.code) || g.code < 10000 || g.code > 99999) return false;
+
+        // Hands + discard pile: exactly the 40 small-deck cards, unique.
+        var seen = {}, total = 0;
+        function noteCards(list) {
+          for (var ci = 0; ci < list.length; ci++) {
+            var kk = list[ci].rank + "|" + list[ci].suit;
+            if (seen[kk]) return false;
+            seen[kk] = true; total++;
+          }
+          return true;
+        }
+        for (i = 0; i < g.players.length; i++) if (!noteCards(g.players[i].hand)) return false;
+        if (!noteCards(g.discardPile)) return false;
+        if (total !== 40) return false;
+
+        // The flip deck is never reordered: what remains must be an exact
+        // prefix of the seeded deck for the saved code, and the flipped
+        // card (if any) the next card after it.
+        var full = flipDeckFor(g.code);
+        if (g.deck.length > 52) return false;
+        for (i = 0; i < g.deck.length; i++) {
+          if (g.deck[i].rank !== full[i].rank || g.deck[i].suit !== full[i].suit) return false;
+        }
+        if (g.flipped === null) {
+          if (g.deck.length !== 52) return false;
+        } else {
+          if (g.deck.length >= 52) return false;
+          var nx = full[g.deck.length];
+          if (g.flipped.rank !== nx.rank || g.flipped.suit !== nx.suit) return false;
+        }
+
+        if (!isInt(g.pendingMatch) || g.pendingMatch < -1 || g.pendingMatch >= g.players.length) return false;
+        if (!isInt(g.winner) || g.winner < -1 || g.winner >= g.players.length) return false;
+
+        // pendingMatch always names whoever currently holds the flipped
+        // number card (or -1); after a discard the card sits in the pile.
+        var holder = -1;
+        if (g.flipped && g.flipped.rank <= 10) {
+          var fk = g.flipped.rank + "|" + g.flipped.suit;
+          for (i = 0; i < g.players.length; i++) {
+            for (j = 0; j < g.players[i].hand.length; j++) {
+              if ((g.players[i].hand[j].rank + "|" + g.players[i].hand[j].suit) === fk) holder = i;
+            }
+          }
+        }
+        if (g.pendingMatch !== holder) return false;
+
+        if (g.passing) {
+          if (g.winner !== -1 || g.pendingMatch !== -1) return false;
+          if (!g.flipped || g.flipped.rank < 11) return false;
+          if (g.passCount !== g.flipped.rank - 10) return false;
+          if (!Array.isArray(g.passPicks) || g.passPicks.length !== g.players.length) return false;
+          for (i = 0; i < g.players.length; i++) {
+            var pk = g.passPicks[i];
+            if (!Array.isArray(pk)) return false;
+            if (pk.length > Math.min(g.passCount, g.players[i].hand.length)) return false;
+            var pkSeen = {};
+            for (j = 0; j < pk.length; j++) {
+              if (typeof pk[j] !== "string" || pkSeen[pk[j]]) return false;
+              pkSeen[pk[j]] = true;
+              var inHand = false;
+              for (var hi = 0; hi < g.players[i].hand.length; hi++) {
+                if ((g.players[i].hand[hi].rank + "|" + g.players[i].hand[hi].suit) === pk[j]) inHand = true;
+              }
+              if (!inHand) return false;
+            }
+          }
+        } else {
+          if (g.passCount !== 0) return false;
+          if (!Array.isArray(g.passPicks) || g.passPicks.length !== 0) return false;
+        }
+
+        if (g.winner >= 0) {
+          // Finished game: winner's hand empty, everyone else still holds
+          // cards, and the game was recorded (all players on the roster).
+          if (!g.recorded || g.passing || g.pendingMatch !== -1) return false;
+          for (i = 0; i < g.players.length; i++) {
+            if (i === g.winner) { if (g.players[i].hand.length !== 0) return false; }
+            else if (g.players[i].hand.length === 0) return false;
+            if (!rosterNames[g.players[i].name.toLowerCase()]) return false;
+          }
+        } else {
+          if (g.recorded) return false;
+          for (i = 0; i < g.players.length; i++) {
+            if (g.players[i].hand.length === 0) return false;
+          }
+        }
+        return true;
+      }
+
+      function replaceSection(dst, src) {
+        for (var k in dst) delete dst[k];
+        for (var k2 in src) dst[k2] = src[k2];
+      }
+
+      function loadSave() {
+        var raw = null;
+        try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return; }
+        if (!raw) return;
+        var v = null;
+        try { v = JSON.parse(raw); } catch (e) { return; }
+        if (!validateSave(v)) return;
+        state.tab = v.tab;
+        state.screen = v.screen;
+        state.setup.count = v.setup.count;
+        state.setup.names = v.setup.names;
+        replaceSection(state.game, v.game);
+        replaceSection(state.match, v.match);
+        replaceSection(state.tally, v.tally);
+        state.tally.copied = false; // transient flag — never restored lit
+      }
+
+      loadSave();
+
+      // Save after every render and screen switch; typing handlers save
+      // directly (typing never re-renders, so the input is never rebuilt).
+      var _renderSetup = renderSetup;
+      renderSetup = function () { _renderSetup(); saveGame(); };
+      var _renderGame = renderGame;
+      renderGame = function () { _renderGame(); saveGame(); };
+      var _renderTally = renderTally;
+      renderTally = function () { _renderTally(); saveGame(); };
+      var _showScreen = showScreen;
+      showScreen = function () { _showScreen(); saveGame(); };
+      nameList.addEventListener("input", saveGame);
+      tallyScreen.addEventListener("input", saveGame);
+
+      renderSetup();
+      if (state.screen === "game" && state.game.players.length > 0) renderGame();
+      if (state.tab === "tally") renderTally();
+      showScreen();
+    })();
+    </script>
+  </body>
+</html>
