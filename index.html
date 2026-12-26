@@ -414,6 +414,8 @@
           passing: false,   // a Jack/Queen/King is showing — everyone is picking cards to pass
           passCount: 0,     // cards each player must pass (1/2/3)
           passPicks: [],    // per player: [key] of cards marked to pass
+          pot: 0,           // dimes in the pot — winner takes it all
+          dimesPaid: [],    // per player: dimes put in the pot this game
           winner: -1,       // index of the winner once the game is over (-1 = still playing)
           recorded: false,  // this finished game has been written to the tally
           code: null,       // 5-digit game code for this deal — players type it into their program to get the identical hands and flip order
@@ -427,11 +429,11 @@
         },
         tally: {
           roster: [],       // [{id, name}]
-          games: [],        // [{id, match, dealer, winnerId, entries:{rosterId: cardsLeft}, auto}]
+          games: [],        // [{id, match, dealer, winnerId, entries:{rosterId: dimesPaid}, auto}]
           completedMatches: [], // [matchNumber] finished on the Game screen
           nextId: 1,
           draftWinner: null,   // roster id tapped as winner for a hand-recorded game
-          draftCards: {},      // rosterId -> raw input string ("" = sat out)
+          draftCards: {},      // rosterId -> raw dimes input string ("" = sat out)
           newName: "",
           msg: "",
           msgErr: false,
@@ -455,11 +457,6 @@
         if (r === 13) return "King";
         return rankLabel(r);
       }
-      function buildSmallDeck() {
-        var d = [];
-        for (var s = 0; s < 4; s++) for (var r = 1; r <= 10; r++) d.push({ rank: r, suit: SUITS[s] });
-        return d;
-      }
       function buildFullDeck() {
         var d = [];
         for (var s = 0; s < 4; s++) for (var r = 1; r <= 13; r++) d.push({ rank: r, suit: SUITS[s] });
@@ -479,9 +476,8 @@
          without making the same change in the player program. */
       function rngFromSeed(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
       function shuffled(deck,seed){var r=rngFromSeed(seed);var d=deck.slice();for(var i=d.length-1;i>0;i--){var j=Math.floor(r()*(i+1));var t=d[i];d[i]=d[j];d[j]=t;}return d;}
-      function smallDeck(){var d=[];for(var s=0;s<4;s++)for(var r=1;r<=10;r++)d.push({rank:r,suit:SUITS[s]});return d;}
       function bigDeck(){var d=[];for(var s=0;s<4;s++)for(var r=1;r<=13;r++)d.push({rank:r,suit:SUITS[s]});return d;}
-      function dealHands(code,count){var d=shuffled(smallDeck(),code);var per=Math.floor(40/count);var hands=[];for(var p=0;p<count;p++)hands.push([]);for(var i=0;i<per*count;i++)hands[i%count].push(d[i]);return{hands:hands,leftovers:d.slice(per*count)};}
+      function dealHands(code,count){var d=shuffled(bigDeck(),code);var per=Math.floor(52/count);var hands=[];for(var p=0;p<count;p++)hands.push([]);for(var i=0;i<per*count;i++)hands[i%count].push(d[i]);return{hands:hands,leftovers:d.slice(per*count)};}
       function flipDeckFor(code){return shuffled(bigDeck(),code+100000);}
       function sortCards(h) {
         h.sort(function (a, b) {
@@ -500,6 +496,8 @@
       }
       function gameOver() { return G.winner >= 0; }
       function fmtNet(n) { return (n > 0 ? "+" : "") + n; }
+      function fmtDimes(n) { return n + (n === 1 ? " dime" : " dimes") + " ($" + (n / 10).toFixed(2) + ")"; }
+      function faceDimes(rank) { return rank >= 11 ? rank - 10 : 0; } // Jack 1, Queen 2, King 3
 
       var setupScreen = document.getElementById("setupScreen");
       var gameScreen = document.getElementById("gameScreen");
@@ -547,8 +545,8 @@
         }
         nameList.innerHTML = inputs;
 
-        var per = Math.floor(40 / S.count);
-        var left = 40 - per * S.count;
+        var per = Math.floor(52 / S.count);
+        var left = 52 - per * S.count;
         var first = (S.names[0] || "").trim() || "Player 1";
         dealInfo.textContent = per + " cards each" +
           (left > 0 ? " · " + left + " left over go" + (left === 1 ? "es" : "") + " in the discard pile" : " · no leftovers") +
@@ -622,6 +620,8 @@
         G.passing = false;
         G.passCount = 0;
         G.passPicks = [];
+        G.pot = 0;
+        G.dimesPaid = G.players.map(function () { return 0; });
         G.winner = -1;
         G.recorded = false;
         G.hint = "Tap Flip to turn over the first card.";
@@ -665,32 +665,40 @@
         var card = G.deck.pop();
         G.flipped = card;
 
-        if (card.rank >= 11) {
-          // Jack / Queen / King — everyone passes to the left.
-          G.passing = true;
-          G.passCount = card.rank - 10;
-          G.passPicks = G.players.map(function () { return []; });
-          G.hint = "A " + rankName(card.rank) + "! Everyone passes " + G.passCount +
-            (G.passCount === 1 ? " card" : " cards") +
-            " to the left — tap cards in each hand to pick them.";
-          renderGame();
-          return;
-        }
-
         var holder = -1;
         for (var i = 0; i < G.players.length; i++) {
           if (findCard(G.players[i].hand, key(card)) >= 0) { holder = i; break; }
         }
         if (holder >= 0) {
           G.pendingMatch = holder;
-          G.hint = G.players[holder].name + " has it — tap the glowing card to discard it.";
+          G.hint = G.players[holder].name + " has it — tap the glowing card to discard it" +
+            (card.rank >= 11
+              ? " and put " + fmtDimes(faceDimes(card.rank)) + " in the pot. Then everyone passes " +
+                (card.rank - 10) + (card.rank - 10 === 1 ? " card" : " cards") + " to the left."
+              : ".");
+        } else if (card.rank >= 11) {
+          // Nobody holds it (a deal leftover) — no discard, no dimes,
+          // but everyone still passes.
+          startPassing(card, "No one has it. ");
         } else {
           G.hint = "No one has it — flip again.";
         }
         renderGame();
       }
 
-      // Number flip: the holder taps the matching card and it is discarded.
+      // Jack / Queen / King flip: after the holder discards (or if nobody
+      // holds it), everyone passes 1/2/3 cards to the left.
+      function startPassing(card, prefix) {
+        G.passing = true;
+        G.passCount = card.rank - 10;
+        G.passPicks = G.players.map(function () { return []; });
+        G.hint = prefix + "A " + rankName(card.rank) + "! Everyone passes " + G.passCount +
+          (G.passCount === 1 ? " card" : " cards") +
+          " to the left — tap cards in each hand to pick them.";
+      }
+
+      // The holder taps the matching card and it is discarded. A face
+      // card also puts dimes in the pot, then everyone passes.
       function discardMatch(playerIdx, k) {
         if (G.pendingMatch !== playerIdx || !G.flipped || key(G.flipped) !== k) return;
         var p = G.players[playerIdx];
@@ -699,6 +707,11 @@
         var card = p.hand.splice(at, 1)[0];
         G.discardPile.push(card);
         G.pendingMatch = -1;
+        var dimes = faceDimes(card.rank);
+        if (dimes > 0) {
+          G.pot += dimes;
+          G.dimesPaid[playerIdx] += dimes;
+        }
         if (p.hand.length === 0) {
           G.winner = playerIdx;
           G.hint = "";
@@ -707,7 +720,11 @@
           window.scrollTo(0, 0);
           return;
         }
-        G.hint = p.name + " discarded it. Flip again.";
+        if (card.rank >= 11) {
+          startPassing(card, p.name + " discarded it and put " + fmtDimes(dimes) + " in the pot. ");
+        } else {
+          G.hint = p.name + " discarded it. Flip again.";
+        }
         renderGame();
       }
 
@@ -791,6 +808,8 @@
         G.passing = false;
         G.passCount = 0;
         G.passPicks = [];
+        G.pot = 0;
+        G.dimesPaid = [];
         G.winner = -1;
         G.recorded = false;
         G.code = null;
@@ -829,14 +848,14 @@
         return false;
       }
 
-      // Auto-record a finished Game-screen game: winner + every other
-      // player's cards left in hand at that moment.
+      // Auto-record a finished Game-screen game: winner + the dimes every
+      // player put in the pot (the pot total is what the winner took).
       function recordAutoGame() {
         var winnerIdx = G.winner;
         var ids = G.players.map(function (p) { return ensureRoster(p.name).id; });
         var entries = {};
         for (var i = 0; i < G.players.length; i++) {
-          if (i !== winnerIdx) entries[ids[i]] = G.players[i].hand.length;
+          entries[ids[i]] = G.dimesPaid[i] || 0;
         }
         T.games.push({
           id: T.nextId++,
@@ -848,24 +867,28 @@
         });
       }
 
-      // Standings over a set of games: {rosterId: {played, won, net}}.
-      // Each loser pays the winner 1 point per card left; nets sum to zero.
+      // Standings over a set of games:
+      // {rosterId: {played, won, paid, potWon, net}} — dimes in, pot taken,
+      // net dimes; nets sum to zero.
       function computeStandings(games) {
         var st = {};
-        T.roster.forEach(function (p) { st[p.id] = { played: 0, won: 0, net: 0 }; });
+        T.roster.forEach(function (p) { st[p.id] = { played: 0, won: 0, paid: 0, potWon: 0, net: 0 }; });
         games.forEach(function (g) {
-          var total = 0;
-          Object.keys(g.entries).forEach(function (id) { total += g.entries[id]; });
-          if (!st[g.winnerId]) st[g.winnerId] = { played: 0, won: 0, net: 0 };
-          st[g.winnerId].played += 1;
+          var pot = 0;
+          Object.keys(g.entries).forEach(function (id) { pot += g.entries[id]; });
+          if (!st[g.winnerId]) st[g.winnerId] = { played: 0, won: 0, paid: 0, potWon: 0, net: 0 };
           st[g.winnerId].won += 1;
-          st[g.winnerId].net += total;
+          st[g.winnerId].potWon += pot;
           Object.keys(g.entries).forEach(function (id) {
-            if (!st[id]) st[id] = { played: 0, won: 0, net: 0 };
+            if (!st[id]) st[id] = { played: 0, won: 0, paid: 0, potWon: 0, net: 0 };
             st[id].played += 1;
-            st[id].net -= g.entries[id];
+            st[id].paid += g.entries[id];
           });
+          if (!Object.prototype.hasOwnProperty.call(g.entries, g.winnerId)) {
+            st[g.winnerId].played += 1;
+          }
         });
+        Object.keys(st).forEach(function (id) { st[id].net = st[id].potWon - st[id].paid; });
         return st;
       }
 
@@ -931,7 +954,8 @@
         if (over) {
           html += '<div class="winner-banner"><div class="win-text">🏆 ' +
                   esc(G.players[G.winner].name) + ' wins!</div>' +
-                  '<div class="win-sub">First to empty their hand.</div>' +
+                  '<div class="win-sub">First to empty their hand — takes the pot: ' +
+                  fmtDimes(G.pot) + '.</div>' +
                   '<div class="game-code">Game code: <span class="gc-num">' + G.code + "</span></div>" +
                   '<div class="win-note">Recorded on the tally — Match ' + M.number +
                   ", Game " + M.gameInMatch + ".</div>";
@@ -956,7 +980,8 @@
           " · Game " + M.gameInMatch + " of " + n + "</span><br>" +
           '<span class="game-code">Game code: <span class="gc-num">' + G.code + "</span></span><br>" +
           '<span class="deck-count">Dealer: ' + esc(dealerName) + "</span> · " +
-          '<span class="deck-count">Flip deck: ' + G.deck.length + " left</span></span>" +
+          '<span class="deck-count">Flip deck: ' + G.deck.length + " left</span> · " +
+          '<span class="deck-count">Pot: ' + fmtDimes(G.pot) + "</span></span>" +
           '<button type="button" class="new-game-btn" data-act="newgame">New game</button></div>' +
           '<div class="flip-row">' + bigCardHtml() +
           '<div class="flip-side">' +
@@ -990,7 +1015,9 @@
                     picked + " of " + need + " picked</span>";
           }
           html += '</h2><span class="count">' + p.hand.length +
-                  (p.hand.length === 1 ? " card" : " cards") + "</span></div>";
+                  (p.hand.length === 1 ? " card" : " cards") +
+                  (G.dimesPaid[i] ? " · " + G.dimesPaid[i] + (G.dimesPaid[i] === 1 ? " dime" : " dimes") + " in" : "") +
+                  "</span></div>";
           if (p.hand.length === 0) {
             html += '<div class="empty-note">No cards left</div>';
           } else {
@@ -1049,7 +1076,7 @@
                    (done ? " — final" : " — so far") + "</h2>";
         order.forEach(function (p) {
           html += '<div class="ms-line">' + esc(p.name) + ": " + fmtNet(st[p.id].net) +
-                  " points (" + st[p.id].won + (st[p.id].won === 1 ? " win" : " wins") + ")</div>";
+                  " dimes (" + st[p.id].won + (st[p.id].won === 1 ? " win" : " wins") + ")</div>";
         });
         html += '<div class="ms-win">' + (winners.length === 1
           ? "🏆 " + winners[0] + (done ? " wins the match" : " leads the match")
@@ -1101,14 +1128,14 @@
             html += '<button type="button" class="winner-btn' + (T.draftWinner === p.id ? " active" : "") +
                     '" data-tact="win" data-id="' + p.id + '">' + esc(p.name) + "</button>";
           });
-          html += '</div><div class="field-label">Cards left for everyone else</div>';
+          html += '</div><div class="field-label">Dimes each player put in the pot</div>';
           T.roster.forEach(function (p) {
-            if (p.id === T.draftWinner) return;
             var v = T.draftCards[p.id];
             html += '<div class="cards-row"><span class="cr-name">' + esc(p.name) +
-                    ' <span class="sat">— leave blank if they sat out</span></span>' +
+                    (p.id === T.draftWinner ? ' <span class="sat">— winner</span>'
+                      : ' <span class="sat">— leave blank if they sat out</span>') + '</span>' +
                     '<input class="cards-input" type="number" inputmode="numeric" min="0" step="1" ' +
-                    'data-cards="' + p.id + '" value="' + esc(v === undefined ? "" : v) + '" aria-label="Cards left for ' + esc(p.name) + '"></div>';
+                    'data-cards="' + p.id + '" value="' + esc(v === undefined ? "" : v) + '" aria-label="Dimes put in by ' + esc(p.name) + '"></div>';
           });
           if (T.draftWinner === null) {
             html += '<div class="empty-note">Tap the winner first.</div>';
@@ -1128,11 +1155,12 @@
           html += '<div class="empty-note">No games recorded yet.</div>';
         } else {
           html += '<table class="tally-table"><thead><tr><th>Player</th>' +
-                  '<th class="num">Played</th><th class="num">Won</th><th class="num">Points</th></tr></thead><tbody>';
+                  '<th class="num">Played</th><th class="num">Won</th><th class="num">Dimes in</th><th class="num">Net dimes</th></tr></thead><tbody>';
           sortedRosterByNet(st).forEach(function (p) {
-            var s = st[p.id] || { played: 0, won: 0, net: 0 };
+            var s = st[p.id] || { played: 0, won: 0, paid: 0, potWon: 0, net: 0 };
             html += "<tr><td>" + esc(p.name) + '</td><td class="num">' + s.played +
-                    '</td><td class="num">' + s.won + '</td><td class="num">' +
+                    '</td><td class="num">' + s.won + '</td><td class="num">' + s.paid +
+                    '</td><td class="num">' +
                     '<span class="' + (s.net > 0 ? "net-pos" : s.net < 0 ? "net-neg" : "") + '">' +
                     fmtNet(s.net) + "</span></td></tr>";
           });
@@ -1149,7 +1177,7 @@
           } else {
             pays.forEach(function (pay) {
               html += '<div class="settle-line">' + esc(pay.from) + " pays " + esc(pay.to) +
-                      " <strong>" + pay.amt + (pay.amt === 1 ? " point" : " points") + "</strong></div>";
+                      " <strong>" + fmtDimes(pay.amt) + "</strong></div>";
             });
           }
           html += '<button type="button" class="copy-btn" data-tact="copy">' +
@@ -1166,7 +1194,7 @@
             var parts = [];
             Object.keys(g.entries).forEach(function (id) {
               parts.push(esc(rosterName(parseInt(id, 10))) + " — " + g.entries[id] +
-                         (g.entries[id] === 1 ? " card" : " cards"));
+                         (g.entries[id] === 1 ? " dime" : " dimes") + " in");
             });
             var total = 0;
             Object.keys(g.entries).forEach(function (id) { total += g.entries[id]; });
@@ -1177,7 +1205,7 @@
                     '<div class="history-detail">' +
                     (g.dealer ? "Dealt by " + esc(g.dealer) + " · " : "") +
                     (parts.length ? parts.join(" · ") : "No other players") +
-                    " · " + total + (total === 1 ? " point" : " points") + " to the winner</div></div>";
+                    " · pot " + fmtDimes(total) + " to the winner</div></div>";
           }
         }
         html += "</section>";
@@ -1189,8 +1217,8 @@
         var st = computeStandings(T.games);
         var lines = ["Brian's Game — standings"];
         sortedRosterByNet(st).forEach(function (p) {
-          var s = st[p.id] || { played: 0, won: 0, net: 0 };
-          lines.push(p.name + ": " + fmtNet(s.net) + " points (" + s.played +
+          var s = st[p.id] || { played: 0, won: 0, paid: 0, potWon: 0, net: 0 };
+          lines.push(p.name + ": " + fmtNet(s.net) + " dimes (" + s.played +
                      (s.played === 1 ? " game" : " games") + ", " + s.won +
                      (s.won === 1 ? " win" : " wins") + ")");
         });
@@ -1198,7 +1226,7 @@
         if (pays.length > 0) {
           lines.push("", "Settle up:");
           pays.forEach(function (pay) {
-            lines.push(pay.from + " pays " + pay.to + " " + pay.amt + (pay.amt === 1 ? " point" : " points"));
+            lines.push(pay.from + " pays " + pay.to + " " + fmtDimes(pay.amt));
           });
         }
         return lines.join("\n");
@@ -1307,21 +1335,23 @@
         var entries = {};
         var bad = false, entered = 0;
         T.roster.forEach(function (p) {
-          if (p.id === T.draftWinner) return;
           var raw = (T.draftCards[p.id] === undefined ? "" : String(T.draftCards[p.id])).trim();
-          if (raw === "") return; // sat out
+          if (raw === "") {
+            if (p.id === T.draftWinner) entries[p.id] = 0; // winner put nothing in
+            return; // anyone else blank = sat out
+          }
           var v = Number(raw);
           if (!isFinite(v) || v < 0 || Math.floor(v) !== v) { bad = true; return; }
           entries[p.id] = v;
-          entered++;
+          if (p.id !== T.draftWinner) entered++;
         });
         if (bad) {
-          T.msg = "Cards left must be whole numbers, 0 or more.";
+          T.msg = "Dimes must be whole numbers, 0 or more.";
           renderTally();
           return;
         }
         if (entered === 0) {
-          T.msg = "Enter cards left for at least one other player.";
+          T.msg = "Enter dimes for at least one other player (0 if they put none in).";
           renderTally();
           return;
         }
@@ -1424,7 +1454,7 @@
           var eks = Object.keys(tg.entries);
           for (j = 0; j < eks.length; j++) {
             var eid = Number(eks[j]);
-            if (!isInt(eid) || !rosterIds[eid] || eid === tg.winnerId) return false;
+            if (!isInt(eid) || !rosterIds[eid]) return false;
             if (!isInt(tg.entries[eks[j]]) || tg.entries[eks[j]] < 0) return false;
           }
         }
@@ -1449,8 +1479,13 @@
         // --- game ---
         var g = v.game;
         if (!isObj(g) || !exactKeys(g, ["players", "discardPile", "deck", "flipped", "pendingMatch",
-                                        "passing", "passCount", "passPicks", "winner", "recorded",
-                                        "code", "hint"])) return false;
+                                        "passing", "passCount", "passPicks", "pot", "dimesPaid",
+                                        "winner", "recorded", "code", "hint"])) return false;
+        if (!isInt(g.pot) || g.pot < 0) return false;
+        if (!Array.isArray(g.dimesPaid)) return false;
+        for (i = 0; i < g.dimesPaid.length; i++) {
+          if (!isInt(g.dimesPaid[i]) || g.dimesPaid[i] < 0) return false;
+        }
         if (typeof g.hint !== "string") return false;
         if (typeof g.recorded !== "boolean" || typeof g.passing !== "boolean") return false;
         if (!Array.isArray(g.players)) return false;
@@ -1458,9 +1493,9 @@
           var pl = g.players[i];
           if (!isObj(pl) || !exactKeys(pl, ["name", "hand"])) return false;
           if (typeof pl.name !== "string" || pl.name.length === 0) return false;
-          if (!validCardList(pl.hand, 10)) return false;
+          if (!validCardList(pl.hand, 13)) return false;
         }
-        if (!validCardList(g.discardPile, 10)) return false;
+        if (!validCardList(g.discardPile, 13)) return false;
         if (!validCardList(g.deck, 13)) return false;
         if (!(g.flipped === null || validCard(g.flipped, 13))) return false;
 
@@ -1470,6 +1505,7 @@
           if (g.discardPile.length !== 0 || g.deck.length !== 0 || g.flipped !== null) return false;
           if (g.pendingMatch !== -1 || g.passing || g.passCount !== 0) return false;
           if (!Array.isArray(g.passPicks) || g.passPicks.length !== 0) return false;
+          if (g.pot !== 0 || g.dimesPaid.length !== 0) return false;
           if (g.winner !== -1 || g.recorded || g.code !== null) return false;
           return true;
         }
@@ -1481,7 +1517,7 @@
         if (m.gameInMatch > g.players.length || m.dealerIndex >= g.players.length) return false;
         if (!isInt(g.code) || g.code < 10000 || g.code > 99999) return false;
 
-        // Hands + discard pile: exactly the 40 small-deck cards, unique.
+        // Hands + discard pile: exactly the 52 dealt cards, unique.
         var seen = {}, total = 0;
         function noteCards(list) {
           for (var ci = 0; ci < list.length; ci++) {
@@ -1493,7 +1529,12 @@
         }
         for (i = 0; i < g.players.length; i++) if (!noteCards(g.players[i].hand)) return false;
         if (!noteCards(g.discardPile)) return false;
-        if (total !== 40) return false;
+        if (total !== 52) return false;
+        // Pot is exactly the dimes the players put in.
+        if (g.dimesPaid.length !== g.players.length) return false;
+        var potSum = 0;
+        for (i = 0; i < g.dimesPaid.length; i++) potSum += g.dimesPaid[i];
+        if (potSum !== g.pot) return false;
 
         // The flip deck is never reordered: what remains must be an exact
         // prefix of the seeded deck for the saved code, and the flipped
@@ -1515,9 +1556,9 @@
         if (!isInt(g.winner) || g.winner < -1 || g.winner >= g.players.length) return false;
 
         // pendingMatch always names whoever currently holds the flipped
-        // number card (or -1); after a discard the card sits in the pile.
+        // card (or -1); after a discard the card sits in the pile.
         var holder = -1;
-        if (g.flipped && g.flipped.rank <= 10) {
+        if (g.flipped) {
           var fk = g.flipped.rank + "|" + g.flipped.suit;
           for (i = 0; i < g.players.length; i++) {
             for (j = 0; j < g.players[i].hand.length; j++) {
@@ -1581,7 +1622,35 @@
         if (!raw) return;
         var v = null;
         try { v = JSON.parse(raw); } catch (e) { return; }
-        if (!validateSave(v)) return;
+        if (!validateSave(v)) {
+          // Old-rules save (40-card deal, card points): start fresh under
+          // the new rules, but keep the player names and tally roster.
+          try {
+            if (v && v.setup && Array.isArray(v.setup.names)) {
+              for (var ni = 0; ni < 8 && ni < v.setup.names.length; ni++) {
+                if (typeof v.setup.names[ni] === "string" && v.setup.names[ni]) {
+                  state.setup.names[ni] = v.setup.names[ni];
+                }
+              }
+              if (isInt(v.setup.count) && v.setup.count >= 2 && v.setup.count <= 8) {
+                state.setup.count = v.setup.count;
+              }
+            }
+            if (v && v.tally && Array.isArray(v.tally.roster)) {
+              var seenNames = {}, maxId = 0;
+              v.tally.roster.forEach(function (rp) {
+                if (rp && isInt(rp.id) && rp.id >= 1 && typeof rp.name === "string" && rp.name &&
+                    !seenNames[rp.name.toLowerCase()] && state.tally.roster.length < 8) {
+                  seenNames[rp.name.toLowerCase()] = true;
+                  state.tally.roster.push({ id: rp.id, name: rp.name });
+                  if (rp.id > maxId) maxId = rp.id;
+                }
+              });
+              state.tally.nextId = maxId + 1;
+            }
+          } catch (e) { /* salvage is best-effort */ }
+          return;
+        }
         state.tab = v.tab;
         state.screen = v.screen;
         state.setup.count = v.setup.count;
