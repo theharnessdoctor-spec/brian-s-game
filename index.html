@@ -314,33 +314,6 @@
       .add-row { display: flex; gap: 8px; margin-top: 10px; }
       .add-row .name-input { flex: 1 1 auto; }
       .add-row .small-btn { min-height: 44px; }
-      .winner-pick { display: flex; flex-wrap: wrap; gap: 8px; }
-      .winner-btn {
-        min-height: 44px; padding: 8px 14px;
-        border: 1.5px solid var(--line); border-radius: 10px;
-        background: var(--panel-2); color: var(--ink);
-        font-size: 15.5px; font-weight: 700;
-      }
-      .winner-btn.active { background: var(--gold); border-color: var(--gold); color: #fff; }
-      @media (prefers-color-scheme: dark) { .winner-btn.active { color: #1d1602; } }
-      .cards-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
-      .cards-row:last-child { border-bottom: none; }
-      .cards-row .cr-name { flex: 1 1 auto; font-weight: 600; min-width: 0; }
-      .cards-row .cr-name .sat { color: var(--muted); font-weight: 400; font-size: 13px; }
-      .cards-input {
-        flex: 0 0 76px; width: 76px; min-height: 42px; padding: 6px 8px;
-        border: 1.5px solid var(--line); border-radius: 9px;
-        background: var(--panel-2); color: var(--ink);
-        font-size: 16px; text-align: center;
-      }
-      .cards-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
-      .record-btn {
-        width: 100%; min-height: 50px; border: none; border-radius: 11px; margin-top: 12px;
-        background: var(--accent); color: var(--accent-ink);
-        font-size: 17px; font-weight: 800;
-      }
-      .record-btn:active { background: var(--accent-dark); }
-      .record-btn:disabled { background: var(--line); color: var(--muted); }
       .tally-msg { font-size: 14.5px; font-weight: 600; min-height: 20px; margin-top: 8px; }
       .tally-msg.err { color: var(--red); }
       .settle-line { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15.5px; }
@@ -432,8 +405,6 @@
           games: [],        // [{id, match, dealer, winnerId, entries:{rosterId: dimesPaid}, auto}]
           completedMatches: [], // [matchNumber] finished on the Game screen
           nextId: 1,
-          draftWinner: null,   // roster id tapped as winner for a hand-recorded game
-          draftCards: {},      // rosterId -> raw dimes input string ("" = sat out)
           newName: "",
           msg: "",
           msgErr: false,
@@ -1118,35 +1089,9 @@
         }
         html += "</section>";
 
-        // Record a game by hand
-        html += '<section class="section"><div class="section-head"><h2>Record a game</h2></div>';
-        if (T.roster.length < 2) {
-          html += '<div class="empty-note">Add at least 2 players to record a game.</div>';
-        } else {
-          html += '<div class="field-label" style="margin-top:2px">Who won?</div><div class="winner-pick">';
-          T.roster.forEach(function (p) {
-            html += '<button type="button" class="winner-btn' + (T.draftWinner === p.id ? " active" : "") +
-                    '" data-tact="win" data-id="' + p.id + '">' + esc(p.name) + "</button>";
-          });
-          html += '</div><div class="field-label">Dimes each player put in the pot</div>';
-          T.roster.forEach(function (p) {
-            var v = T.draftCards[p.id];
-            html += '<div class="cards-row"><span class="cr-name">' + esc(p.name) +
-                    (p.id === T.draftWinner ? ' <span class="sat">— winner</span>'
-                      : ' <span class="sat">— leave blank if they sat out</span>') + '</span>' +
-                    '<input class="cards-input" type="number" inputmode="numeric" min="0" step="1" ' +
-                    'data-cards="' + p.id + '" value="' + esc(v === undefined ? "" : v) + '" aria-label="Dimes put in by ' + esc(p.name) + '"></div>';
-          });
-          if (T.draftWinner === null) {
-            html += '<div class="empty-note">Tap the winner first.</div>';
-          }
-          html += '<button type="button" class="record-btn" data-tact="record"' +
-                  (T.draftWinner === null ? " disabled" : "") + ">Record game</button>";
-        }
         if (T.msg) {
           html += '<div class="tally-msg' + (T.msgErr ? " err" : "") + '" aria-live="polite">' + esc(T.msg) + "</div>";
         }
-        html += "</section>";
 
         // Standings
         html += '<section class="section"><div class="section-head"><h2>Standings</h2>' +
@@ -1262,12 +1207,7 @@
       // Typing updates state only — inputs are never rebuilt mid-keystroke.
       tallyScreen.addEventListener("input", function (e) {
         var el = e.target;
-        if (el.id === "tallyNewName") { T.newName = el.value; return; }
-        var cid = el.getAttribute("data-cards");
-        if (cid !== null) {
-          T.draftCards[parseInt(cid, 10)] = el.value;
-          T.msg = "";
-        }
+        if (el.id === "tallyNewName") { T.newName = el.value; }
       });
 
       tallyScreen.addEventListener("click", function (e) {
@@ -1295,19 +1235,9 @@
         else if (act === "delplayer") {
           if (id !== null && !playerHasGames(id)) {
             T.roster = T.roster.filter(function (p) { return p.id !== id; });
-            if (T.draftWinner === id) T.draftWinner = null;
-            delete T.draftCards[id];
             T.msg = "";
           }
           renderTally();
-        }
-        else if (act === "win") {
-          T.draftWinner = (T.draftWinner === id) ? null : id;
-          T.msg = "";
-          renderTally();
-        }
-        else if (act === "record") {
-          recordHandGame();
         }
         else if (act === "delgame") {
           T.games = T.games.filter(function (g) { return g.id !== id; });
@@ -1319,56 +1249,6 @@
           copyStandings();
         }
       });
-
-      function recordHandGame() {
-        // Sync the visible inputs into the draft before validating.
-        var inputs = tallyScreen.querySelectorAll("[data-cards]");
-        for (var i = 0; i < inputs.length; i++) {
-          T.draftCards[parseInt(inputs[i].getAttribute("data-cards"), 10)] = inputs[i].value;
-        }
-        T.msgErr = true;
-        if (T.draftWinner === null || !rosterById(T.draftWinner)) {
-          T.msg = "Tap the winner first.";
-          renderTally();
-          return;
-        }
-        var entries = {};
-        var bad = false, entered = 0;
-        T.roster.forEach(function (p) {
-          var raw = (T.draftCards[p.id] === undefined ? "" : String(T.draftCards[p.id])).trim();
-          if (raw === "") {
-            if (p.id === T.draftWinner) entries[p.id] = 0; // winner put nothing in
-            return; // anyone else blank = sat out
-          }
-          var v = Number(raw);
-          if (!isFinite(v) || v < 0 || Math.floor(v) !== v) { bad = true; return; }
-          entries[p.id] = v;
-          if (p.id !== T.draftWinner) entered++;
-        });
-        if (bad) {
-          T.msg = "Dimes must be whole numbers, 0 or more.";
-          renderTally();
-          return;
-        }
-        if (entered === 0) {
-          T.msg = "Enter dimes for at least one other player (0 if they put none in).";
-          renderTally();
-          return;
-        }
-        T.games.push({
-          id: T.nextId++,
-          match: null,   // hand-recorded (real-cards) game — no match or dealer
-          dealer: null,
-          winnerId: T.draftWinner,
-          entries: entries,
-          auto: false
-        });
-        T.draftWinner = null;
-        T.draftCards = {};
-        T.msg = "Game recorded.";
-        T.msgErr = false;
-        renderTally();
-      }
 
       /* ---------------- Autosave ----------------
          The complete state is saved to localStorage after every change
@@ -1424,8 +1304,12 @@
 
         // --- tally ---
         var t = v.tally;
-        if (!isObj(t) || !exactKeys(t, ["roster", "games", "completedMatches", "nextId",
-                                        "draftWinner", "draftCards", "newName", "msg", "msgErr", "copied"])) return false;
+        // Saves from before 2026-12-26 also carry draftWinner/draftCards
+        // (the removed hand-record form) — accept and drop them on load.
+        if (!isObj(t) || !(exactKeys(t, ["roster", "games", "completedMatches", "nextId",
+                                        "newName", "msg", "msgErr", "copied"]) ||
+                           exactKeys(t, ["roster", "games", "completedMatches", "nextId",
+                                        "draftWinner", "draftCards", "newName", "msg", "msgErr", "copied"]))) return false;
         if (!Array.isArray(t.roster) || t.roster.length > 8) return false;
         var rosterIds = {}, rosterNames = {}, maxId = 0, i, j;
         for (i = 0; i < t.roster.length; i++) {
@@ -1465,13 +1349,16 @@
           cmSeen[t.completedMatches[i]] = true;
         }
         if (!isInt(t.nextId) || t.nextId < 1 || t.nextId <= maxId) return false;
-        if (!(t.draftWinner === null || (isInt(t.draftWinner) && rosterIds[t.draftWinner]))) return false;
-        if (!isObj(t.draftCards)) return false;
-        var dks = Object.keys(t.draftCards);
-        for (i = 0; i < dks.length; i++) {
-          var did = Number(dks[i]);
-          if (!isInt(did) || !rosterIds[did]) return false;
-          if (typeof t.draftCards[dks[i]] !== "string") return false;
+        if ("draftWinner" in t &&
+            !(t.draftWinner === null || (isInt(t.draftWinner) && rosterIds[t.draftWinner]))) return false;
+        if ("draftCards" in t) {
+          if (!isObj(t.draftCards)) return false;
+          var dks = Object.keys(t.draftCards);
+          for (i = 0; i < dks.length; i++) {
+            var did = Number(dks[i]);
+            if (!isInt(did) || !rosterIds[did]) return false;
+            if (typeof t.draftCards[dks[i]] !== "string") return false;
+          }
         }
         if (typeof t.newName !== "string" || typeof t.msg !== "string") return false;
         if (typeof t.msgErr !== "boolean" || typeof t.copied !== "boolean") return false;
@@ -1657,6 +1544,8 @@
         state.setup.names = v.setup.names;
         replaceSection(state.game, v.game);
         replaceSection(state.match, v.match);
+        delete v.tally.draftWinner; // removed hand-record form (2026-12-26)
+        delete v.tally.draftCards;
         replaceSection(state.tally, v.tally);
         state.tally.copied = false; // transient flag — never restored lit
       }
